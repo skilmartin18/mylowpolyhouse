@@ -1,0 +1,61 @@
+:root[data-theme] {
+  color: var(--ink);
+  background: var(--ui-background);
+  --text: var(--ink);
+  --panel: var(--paper);
+  --border: var(--rule);
+  --accent: var(--ui-accent);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ui-background: #181c1b;
+  --paper: #242b28;
+  --ink: #e8efeb;
+  --muted: #aebdb5;
+  --rule: #4c5a52;
+  --control: #303a34;
+  --hover: #3e4a42;
+  --selected: #a5d9bc;
+  --selected-ink: #14291d;
+  --ui-accent: #a5d9bc;
+  --danger: #ffaaa1;
+  --danger-surface: #4d2e2b;
+  --label-background: #242b28eb;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ui-background: #f4f7f5;
+  --paper: #fafcfb;
+  --ink: #263b2b;
+  --muted: #4c594a;
+  --rule: #cbd7cf;
+  --control: #ffffff;
+  --hover: #e4ece7;
+  --selected: #2d5c40;
+  --selected-ink: #ffffff;
+  --ui-accent: #2d5c40;
+  --danger: #8d2929;
+  --danger-surface: #faecea;
+  --label-background: #fafcfbeb;
+}
+.theme-options { display: flex; gap: 4px; margin: 0 0 16px; }
+.theme-options label { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 44px; cursor: pointer; border-radius: 4px; }
+.theme-options label:has(:checked) { color: var(--selected-ink); background: var(--selected); }
+:root[data-theme] :is(button, input, textarea, select) { color: var(--ink); accent-color: var(--selected); }
+:root[data-theme] :where(button, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select) { background-color: var(--control); border-color: var(--rule); }
+:root[data-theme] button:hover:not(:disabled) { background-color: var(--hover); }
+:root[data-theme] :is(button[aria-pressed="true"], .camera-chip.active, .entity-action-btn) { background-color: var(--selected); color: var(--selected-ink); border-color: var(--selected); }
+:root[data-theme] .camera-chip :is(button, input) { background: transparent; color: inherit; }
+:root[data-theme] .camera-chip:not(.active):hover { background: var(--hover); }
+:root[data-theme] .theme-options input { accent-color: var(--selected-ink); }
+:root[data-theme] :is(.surface-menu, .inspector-box, .outliner-item, .editor-panel details, .entity-picker-results, .embed-preview-overlay, .embed-info, .embed-nav, .embed-layer-bar, .weather-hud, .model-label) { background-color: var(--paper); color: var(--ink); border-color: var(--rule); }
+:root[data-theme] .model-label { background: var(--label-background); }
+:root[data-theme] :is(.model-label.room.editable:hover, .entity-picker-option:hover, .entity-picker-option.active, .settings-nav a:hover) { background: var(--hover); }
+:root[data-theme] .entity-state-pill { background: var(--control); color: var(--muted); }
+:root[data-theme] .entity-state-pill.active { background: var(--selected); color: var(--selected-ink); }
+:root[data-theme] .entity-action-btn:hover:not(:disabled) { background: var(--selected); filter: brightness(.92); }
+:root[data-theme] .danger-btn { background: var(--danger-surface) !important; color: var(--danger) !important; border-color: var(--danger) !important; }
+:root[data-theme] .danger-btn:hover:not(:disabled) { background: var(--danger-surface) !important; filter: brightness(.92); }
+:root[data-theme] .confirm-dialog h2 { color: var(--danger); }
+:root[data-theme] .warning-callout { background: var(--danger-surface); color: var(--ink); border-color: var(--danger); }
+:root[data-theme] :focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 3px; }

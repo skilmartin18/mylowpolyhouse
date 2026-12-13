@@ -27,6 +27,36 @@ async function startTempServer(options = {}) {
 const project = id => migrateProject({ version: 1, walls: [], rooms: [], surfaces: [] }, { projectId: id });
 const revisions = envelope => ({ draftRevision: envelope.draftRevision, publishedRevision: envelope.publishedRevision });
 
+test('static viewer compresses text, caches hashed assets and revalidates HTML', async () => {
+  const distDir = await mkdtemp(join(tmpdir(), 'house-static-test-'));
+  const script = 'console.log("little house");\n'.repeat(1000);
+  await mkdir(join(distDir, 'assets'));
+  await writeFile(join(distDir, 'assets', 'index-abcdefgh.js'), script);
+  await writeFile(join(distDir, 'index.html'), '<html>house</html>');
+  const srv = await startTempServer({ distDir });
+  try {
+    const response = await fetch(`${srv.baseUrl}/assets/index-abcdefgh.js`, { headers: { 'Accept-Encoding': 'gzip' } });
+    assert.equal(response.headers.get('content-encoding'), 'gzip');
+    assert.equal(response.headers.get('vary'), 'Accept-Encoding');
+    assert.match(response.headers.get('cache-control'), /immutable/);
+    assert.ok(Number(response.headers.get('content-length')) < script.length / 4);
+    assert.equal(await response.text(), script);
+    for (const encoding of ['identity', 'gzip;q=0']) {
+      const plain = await fetch(`${srv.baseUrl}/assets/index-abcdefgh.js`, { headers: { 'Accept-Encoding': encoding } });
+      assert.equal(plain.headers.get('content-encoding'), null);
+      assert.equal(await plain.text(), script);
+    }
+    const html = await fetch(srv.baseUrl);
+    assert.equal(html.headers.get('cache-control'), 'no-cache');
+    assert.equal(await html.text(), '<html>house</html>');
+    const health = await fetch(`${srv.baseUrl}/api/health`);
+    assert.equal(health.headers.get('cache-control'), 'no-store');
+  } finally {
+    await srv.close();
+    await rm(distDir, { recursive: true, force: true });
+  }
+});
+
 test('health publishes only configured exact bridge parent origins and rejects unsafe configuration', async () => {
   const srv = await startTempServer({ allowedParentOrigins: ['https://ha.example', 'https://ha.example', 'http://home.local:8123'] });
   try {

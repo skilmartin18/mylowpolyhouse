@@ -12,7 +12,9 @@ test('demo startup is opt-in and preview hydration never writes layout recovery'
   assert.match(html, /id="use-example"[^>]*>Use example</);
   const startup = main.slice(main.indexOf('const state = await projectStore.initialize(requestedProjectId)'));
   assert.match(startup, /if \(state.status === 'empty'\) \{\s*appMode = 'demo';\s*await hydrateDocument\(migrateProject\(\{ \.\.\.createDemoProject\(\)/);
-  assert.match(startup, /catch \(cause\) \{\s*demoPreview.hidden = true;\s*shell.error/);
+  assert.match(startup, /catch \(cause\) \{\s*demoPreview.hidden = true;\s*loadingScreen.fail\([^\n]+\);\s*shell.error/);
+  assert.match(startup, /projectReady = true;\s*shell.update\(shellState\(\)\);\s*loadingScreen.ready\(\);\s*render\(\)/);
+  assert.ok(main.indexOf('projectStore.initialize(requestedProjectId)') < main.indexOf('selectProvider().then'));
   const beforeModel = main.slice(main.indexOf('let initialLayout;'), main.indexOf('const model = createProperty(initialLayout)'));
   assert.doesNotMatch(beforeModel, /saveEditorLayout\(|saveBushes\(/);
   const hydrate = main.match(/async function hydrateDocument[\s\S]*?\n  \}/)?.[0];

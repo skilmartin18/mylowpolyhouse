@@ -100,11 +100,13 @@ function parseGlbBuffer(buffer) {
   });
 }
 
-export async function loadSavedCustomAssets() {
+export async function loadSavedCustomAssets({ modelIds } = {}) {
+  if (modelIds?.size === 0) return [];
   try {
     const records = await savedRecords();
     const loaded = [];
     for (const rec of records) {
+      if (modelIds && !modelIds.has(rec.id)) continue;
       try {
         const { template, dragWidth } = await parseGlbBuffer(rec.buffer.slice(0));
         registerCustomModel({ id: rec.id, label: rec.label, template, dragWidth });

@@ -1,13 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f4ed">
+    <meta name="theme-color" content="#181c1b">
     <title>mylowpolyhouse</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('mylowpolyhouse.theme') === 'light' ? 'light' : 'dark';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', document.documentElement.dataset.theme === 'light' ? '#f4f7f5' : '#181c1b');
+      } catch {}
+    </script>
+    <style>
+      :root { color-scheme: dark; --loading-background: #181c1b; --loading-ink: #e8efeb; }
+      :root[data-theme="light"] { color-scheme: light; --loading-background: #f4f7f5; --loading-ink: #24443c; }
+      .loading-screen { position: fixed; inset: 0; z-index: 10000; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; background: var(--loading-background); color: var(--loading-ink); font: 16px Georgia, serif; text-align: center; }
+      .loading-screen[hidden] { display: none; }
+      .loading-screen p { margin: 0; width: min(32ch, 100%); }
+      .loading-dots { display: inline-block; width: 3ch; text-align: left; }
+      .loading-dots span:nth-child(2) { animation: loading-dot-two 1.2s steps(1, end) infinite; }
+      .loading-dots span:nth-child(3) { animation: loading-dot-three 1.2s steps(1, end) infinite; }
+      .loading-screen button { padding: 8px 16px; border: 1px solid #24443c; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
+      .loading-screen[data-failed] .loading-dots { display: none; }
+      @keyframes loading-dot-two { 0% { opacity: 0; } 33.333% { opacity: 1; } }
+      @keyframes loading-dot-three { 0% { opacity: 0; } 66.667% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .loading-dots span { animation: none; } }
+    </style>
   </head>
   <body>
-    <main>
+    <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
+      <p><span data-loading-message>Preparing the house</span><span class="loading-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p>
+      <button type="button" hidden onclick="location.reload()">Retry</button>
+    </div>
+    <main inert>
       <header>
         <div class="topbar-info">
           <div class="site-identity">
@@ -312,6 +337,11 @@
         <output id="settings-status" role="status"></output>
         <fieldset id="settings-display">
           <legend>Display</legend>
+          <fieldset class="theme-options" id="ui-theme">
+            <legend>UI theme</legend>
+            <label><input type="radio" name="ui-theme" value="dark" checked> Dark</label>
+            <label><input type="radio" name="ui-theme" value="light"> Light</label>
+          </fieldset>
           <form id="presentation-settings" class="presentation-settings">
             <label for="site-title-input">Title</label>
             <input id="site-title-input" name="title" type="text" maxlength="200" value="mylowpolyhouse">

@@ -3,6 +3,8 @@ import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
+import { gzip } from 'node:zlib';
+import { promisify } from 'node:util';
 import { createProjectRepository, ProjectError } from './project-repository.js';
 import { createProjectRoutes } from './project-routes.js';
 import { createHaWebSocketRoutes } from './ha-websocket.js';
@@ -23,6 +25,7 @@ const MIME_TYPES = {
 };
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10 MB
+const compress = promisify(gzip);
 
 function setCors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -60,15 +63,28 @@ async function atomicWriteJson(filePath, data) {
   await rename(tmpPath, filePath);
 }
 
-async function serveFile(res, filePath) {
+async function serveFile(req, res, filePath, { immutable = false } = {}) {
   try {
     const info = await stat(filePath);
     if (!info.isFile()) return false;
     const content = await readFile(filePath);
     const mime = MIME_TYPES[extname(filePath).toLowerCase()] ?? 'application/octet-stream';
+    const acceptsGzip = (req.headers['accept-encoding'] ?? '').split(',').some(value => {
+      const [encoding, ...parameters] = value.trim().split(';');
+      const quality = parameters.find(parameter => parameter.trim().startsWith('q='));
+      return encoding === 'gzip' && (quality === undefined || Number(quality.trim().slice(2)) > 0);
+    });
+    const compressed = acceptsGzip && content.length >= 1024 && /^(text\/|application\/json|image\/svg\+xml)/.test(mime);
+    const body = compressed ? await compress(content) : content;
     setCors(res);
-    res.writeHead(200, { 'Content-Type': mime });
-    res.end(content);
+    res.writeHead(200, {
+      'Content-Type': mime,
+      'Content-Length': body.length,
+      'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+      'Vary': 'Accept-Encoding',
+      ...(compressed ? { 'Content-Encoding': 'gzip' } : {}),
+    });
+    res.end(body);
     return true;
   } catch {
     return false;
@@ -476,7 +492,7 @@ export function createAppServer({
       const resource = pathname.slice('/ha/'.length);
       const rel = normalize(resource === 'mylowpolyhouse-bridge-card.js' ? 'house-model-bridge-card.js' : resource).replace(/^(\.\.(\/|\\|$))+/, '');
       const target = resolve(haDir, rel);
-      if (target.startsWith(resolve(haDir)) && await serveFile(res, target)) return;
+      if (target.startsWith(resolve(haDir)) && await serveFile(req, res, target)) return;
       sendJson(res, 404, { error: 'Not found' });
       return;
     }
@@ -485,9 +501,10 @@ export function createAppServer({
     if (req.method === 'GET') {
       const cleanRel = pathname === '/' ? 'index.html' : normalize(pathname.slice(1)).replace(/^(\.\.(\/|\\|$))+/, '');
       const target = resolve(distDir, cleanRel);
-      if (target.startsWith(resolve(distDir)) && await serveFile(res, target)) return;
+      const immutable = /^assets\/.+-[A-Za-z0-9_-]{8,}\.(?:js|css)$/.test(cleanRel);
+      if (target.startsWith(resolve(distDir)) && await serveFile(req, res, target, { immutable })) return;
       // SPA fallback to index.html
-      if (await serveFile(res, join(distDir, 'index.html'))) return;
+      if (await serveFile(req, res, join(distDir, 'index.html'))) return;
     }
 
     sendJson(res, 404, { error: 'Not found' });

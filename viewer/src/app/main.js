@@ -65,6 +65,9 @@ import { createPresentationSettings } from './presentation-settings.js';
 import { createProjectApi } from '../projects/project-api.js';
 import { createProjectStore } from '../projects/project-store.js';
 import { createDemoProject } from '../projects/demo.js';
+import { createLoadingScreen } from './loading-screen.js';
+import { createThemeSettings } from './theme.js';
+import { getRenderQuality } from '../scene/render-quality.js';
 import { migrateHouseElevation } from '../../../shared/static-geometry.js';
 import { createServerProvider, createBridgeProvider } from '../ha/provider.js';
 import { createEntityStore } from '../ha/entity-store.js';
@@ -75,8 +78,16 @@ import { createWeatherSettings } from '../widgets/weather-settings.js';
 import { isolateDialog, isolatePointers } from '../lib/widget-utils.js';
 import './style.css';
 import './app-shell.css';
+import './theme.css';
 
 const viewport = document.querySelector('#viewport');
+let themeStorage;
+try { themeStorage = window.localStorage; } catch {}
+const themeSettings = createThemeSettings({
+  root: document.documentElement, control: document.querySelector('#ui-theme'), storage: themeStorage,
+  themeColor: document.querySelector('meta[name="theme-color"]'),
+});
+window.addEventListener('pagehide', event => { if (!event.persisted) themeSettings.dispose(); });
 const error = document.querySelector('#error');
 const roofInput = document.querySelector('#roof');
 const modelsInput = document.querySelector('#models');
@@ -236,7 +247,10 @@ const presets = {
 function showError(message) {
   error.textContent = message;
   error.hidden = false;
+  loadingScreen.fail(message);
 }
+
+const loadingScreen = createLoadingScreen(document.querySelector('#loading-screen'), viewport);
 
 async function start() {
   const embedded = window.parent !== window && new URLSearchParams(location.search).get('embed') === '1';
@@ -308,8 +322,12 @@ async function start() {
     openMoreInfo: (...args) => provider.openMoreInfo(...args),
   };
   let renderer;
+  const renderQuality = getRenderQuality({
+    width: window.innerWidth, pixelRatio: window.devicePixelRatio,
+    coarsePointer: window.matchMedia('(pointer: coarse)').matches,
+  });
   try {
-    renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+    renderer = new T.WebGLRenderer({ antialias: renderQuality.antialias, alpha: true });
   } catch (cause) {
     console.error(cause);
     showError('The 3D viewer needs WebGL 2. Try a browser with hardware acceleration enabled.');
@@ -319,8 +337,8 @@ async function start() {
     event.preventDefault();
     showError('The 3D graphics context was lost. Reload the page to restore the viewer.');
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
+  renderer.setPixelRatio(renderQuality.pixelRatio);
+  renderer.shadowMap.enabled = renderQuality.shadows;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -340,7 +358,7 @@ async function start() {
   light.castShadow = true;
   Object.assign(light.shadow.camera, { left: -27, right: 27, top: 31, bottom: -31, near: .5, far: 85 });
   light.shadow.camera.updateProjectionMatrix();
-  light.shadow.mapSize.set(2048, 2048);
+  light.shadow.mapSize.set(renderQuality.shadowMapSize, renderQuality.shadowMapSize);
   light.shadow.normalBias = .04;
   light.shadow.bias = -.00012;
   scene.add(light, light.target);
@@ -949,13 +967,6 @@ async function start() {
   });
   editor.syncRoomLabels();
   syncOutliner();
-  loadSavedCustomAssets().then(loaded => {
-    if (loaded.length) {
-      populateModelSelect();
-      model.rebuildModels(history.current.models ?? []);
-      render();
-    }
-  });
   if (editorLoadFailed) {
     editorStatus.textContent = 'Browser recovery could not be loaded. Existing browser data has not been changed.';
   }
@@ -1804,6 +1815,7 @@ async function start() {
     renderScene(renderer, scene, camera);
     labelRenderer.render(scene, camera);
     entityLabels.update();
+    loadingScreen.rendered();
     if (weatherEffects.active || activityAnimating) render();
     else if (frame === null) lastFrame = null;
   }
@@ -2033,16 +2045,25 @@ async function start() {
     const retainedCamera = appMode === 'edit' ? next.cameras.find(camera => camera.id === activeCameraId) : null;
     activeCameraId = (retainedCamera ?? getDefaultCamera(next)).id;
     restoreBindingEffects(model);
-    for (const asset of document.assets.filter(asset => asset.modelId)) {
-      await loadHostedCustomAsset(asset, { resolveAsset: id => `/api/assets/${encodeURIComponent(id)}` });
-      if (generation !== restoreGeneration) return;
-    }
+    const hostedModels = document.assets.filter(asset => asset.modelId);
+    const hostedIds = new Set(hostedModels.map(asset => asset.modelId));
+    const localIds = new Set((next.models ?? []).map(model => model.kind)
+      .filter(kind => kind.startsWith('custom-') && !hostedIds.has(kind)));
+    await Promise.all([
+      loadSavedCustomAssets({ modelIds: localIds }),
+      ...hostedModels.map(asset => loadHostedCustomAsset(asset, {
+        resolveAsset: id => `/api/assets/${encodeURIComponent(id)}`,
+      })),
+    ]);
+    if (generation !== restoreGeneration) return;
     populateModelSelect();
     applyLayout(next, 'all', { syncServer: false });
     await restoreUnderlay(next.underlay ?? null);
     applyAtmosphereControlsFromLayout(next);
-    await pollHaWeather();
-    await energyDashboard?.update({ config: energyConfig(), projectId: document.projectId });
+    if (projectReady) {
+      await pollHaWeather();
+      await energyDashboard?.update({ config: energyConfig(), projectId: document.projectId });
+    }
     bindingInspector?.refresh();
     syncAtmosphere();
     selectCamera(activeCameraId);
@@ -2252,7 +2273,6 @@ async function start() {
       await projectStore.flush();
     },
   });
-  await selectProvider();
   const associations = document.createElement('section');
   associations.id = 'binding-inspector';
   editorPanel.insertBefore(associations, document.querySelector('#add-surface-menu'));
@@ -2304,7 +2324,6 @@ async function start() {
   paneObserver.observe(cameraBar);
   syncPaneLayout();
   applyProjectPresentation();
-  await energyDashboard.start();
   try {
     const state = await projectStore.initialize(requestedProjectId);
     if (state.status === 'empty') {
@@ -2318,10 +2337,14 @@ async function start() {
     }
     projectReady = true;
     shell.update(shellState());
+    loadingScreen.ready();
+    render();
   } catch (cause) {
     demoPreview.hidden = true;
+    loadingScreen.fail(`Could not load your house: ${cause.message}`);
     shell.error(new Error(`Project unavailable: ${cause.message}. Reload to retry, or open a saved project in Settings. No example has been loaded.`));
   }
+  selectProvider().then(() => energyDashboard.start()).catch(reportFailure);
   fetchServerLocation().then(loc => {
     if (loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lon)) {
       houseLatInput.value = String(loc.lat);

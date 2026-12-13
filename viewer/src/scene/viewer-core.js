@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { createProperty } from './model.js';
 import { renderScene } from './scene-renderer.js';
+import { getRenderQuality } from './render-quality.js';
 import { getCameraSpan } from './camera-framing.js';
 import { createEntityLabels } from '../ha/entity-labels.js';
 import { createDefaultLayout, getDefaultCamera, getLayoutCameras, validateLayout } from '../editor/editor-state.js';
@@ -27,9 +28,13 @@ export function createReadOnlyViewer(container, {
 } = {}) {
   const safeLayout = layout ? validateLayout(layout) : createDefaultLayout();
 
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
+  const quality = getRenderQuality({
+    width: container.clientWidth, pixelRatio: window.devicePixelRatio,
+    coarsePointer: window.matchMedia('(pointer: coarse)').matches,
+  });
+  const renderer = new T.WebGLRenderer({ antialias: quality.antialias, alpha: true });
+  renderer.setPixelRatio(quality.pixelRatio);
+  renderer.shadowMap.enabled = quality.shadows;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -50,7 +55,7 @@ export function createReadOnlyViewer(container, {
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -27, right: 27, top: 31, bottom: -31, near: .5, far: 85 });
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
   sun.shadow.normalBias = .04;
   sun.shadow.bias = -.00012;
   scene.add(sun, sun.target);
