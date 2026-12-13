@@ -190,6 +190,8 @@ class HouseModelBridgeCard extends HTMLElement {
       this._epoch = 0;
       this._resizeObserver = null;
       this._resizeRequest = null;
+      this._disconnectTimer = null;
+      this._suspended = false;
       this._resizeFrame = () => {
         if (this._resizeRequest !== null) return;
         this._resizeRequest = window.requestAnimationFrame(() => {
@@ -225,16 +227,19 @@ class HouseModelBridgeCard extends HTMLElement {
       return url.href;
     }
 
-    _render() {
+    _render(force = false) {
       this._stopAutoSize();
-      this._resetSession();
       this.style.display = 'block';
-      const card = document.createElement('ha-card');
+      const src = this._buildEmbedUrl();
+      const reuse = !force && this._iframe && this._viewerUrl === src;
+      if (!reuse) this._resetSession();
+      const card = reuse ? this._viewerCard : document.createElement('ha-card');
       card.style.display = 'block';
       card.style.overflow = 'hidden';
-      if (this._config.height === 'auto') card.style.border = '0';
-      const frame = document.createElement('iframe');
-      frame.src = this._buildEmbedUrl();
+      card.style.position = 'relative';
+      card.style.border = this._config.height === 'auto' ? '0' : '';
+      const frame = reuse ? this._iframe : document.createElement('iframe');
+      if (!reuse) frame.src = src;
       frame.title = this._config.title || 'mylowpolyhouse';
       frame.style.display = 'block';
       frame.style.width = '100%';
@@ -242,9 +247,23 @@ class HouseModelBridgeCard extends HTMLElement {
         ? 'calc(100dvh - var(--header-height, 56px))' : this._config.height;
       frame.style.border = '0';
       frame.setAttribute('allow', 'fullscreen');
-      card.append(frame);
-      this.shadowRoot.replaceChildren(card);
-      this._iframe = frame;
+      if (!reuse) {
+        const refresh = document.createElement('button');
+        refresh.type = 'button';
+        refresh.title = 'Refresh house viewer';
+        refresh.setAttribute('aria-label', 'Refresh house viewer');
+        refresh.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:1;width:44px;height:44px;border:1px solid var(--divider-color,#777);border-radius:6px;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222);cursor:pointer;display:grid;place-items:center';
+        const icon = document.createElement('ha-icon');
+        icon.setAttribute('icon', 'mdi:refresh');
+        refresh.append(icon);
+        refresh.addEventListener('click', () => this._render(true));
+        card.append(frame, refresh);
+        this.shadowRoot.replaceChildren(card);
+        this._iframe = frame;
+        this._viewerCard = card;
+        this._viewerUrl = src;
+        this._refreshButton = refresh;
+      }
       if (this._config.height === 'auto') {
         window.addEventListener('resize', this._resizeFrame);
         window.visualViewport?.addEventListener('resize', this._resizeFrame);
@@ -264,6 +283,9 @@ class HouseModelBridgeCard extends HTMLElement {
     }
 
     _resetSession() {
+      if (this._disconnectTimer !== null) clearTimeout(this._disconnectTimer);
+      this._disconnectTimer = null;
+      this._suspended = false;
       this._epoch++;
       if (this._session) this._retiredSessions.add(this._session);
       this._session = null;
@@ -283,10 +305,32 @@ class HouseModelBridgeCard extends HTMLElement {
       }));
     }
 
+    connectedCallback() {
+      if (this._disconnectTimer !== null) clearTimeout(this._disconnectTimer);
+      this._disconnectTimer = null;
+      super.connectedCallback();
+      if (this._suspended && this._session) {
+        this._suspended = false;
+        this._send('event', 'reconnect', { reconnect: true });
+      }
+    }
+
     disconnectedCallback() {
       this._stopAutoSize();
-      this._resetSession();
       super.disconnectedCallback();
+      if (this._disconnectTimer !== null) clearTimeout(this._disconnectTimer);
+      this._disconnectTimer = setTimeout(() => {
+        this._disconnectTimer = null;
+        if (this.isConnected) return;
+        this._suspended = true;
+        this._epoch++;
+        for (const sub of this._subscriptions.values()) {
+          sub.active = false;
+          if (sub.stop) Promise.resolve(sub.stop()).catch(error => this._reportError(error));
+        }
+        this._subscriptions.clear();
+        this._requests.clear();
+      }, 250);
     }
 
     _status() {

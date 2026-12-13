@@ -11,12 +11,15 @@ function fixture(config = {}) {
   const registry = new Map();
   const resizeFrames = new Map();
   const resizeObservers = [];
+  const disconnectTimers = new Map();
+  let timerSequence = 0;
   let resizeSequence = 0;
   const win = Object.assign(new EventTarget(), {
     location: { origin: 'https://ha.example' }, customCards: [], innerHeight: 900,
     visualViewport: Object.assign(new EventTarget(), { height: 900, offsetTop: 0 }),
     requestAnimationFrame(callback) { resizeFrames.set(++resizeSequence, callback); return resizeSequence; },
     cancelAnimationFrame(id) { resizeFrames.delete(id); },
+    setInterval() { return 1; }, clearInterval() {},
   });
   class ResizeObserver {
     constructor(callback) { this.callback = callback; resizeObservers.push(this); }
@@ -26,7 +29,7 @@ function fixture(config = {}) {
   class Element extends EventTarget {
     constructor() { super(); this.style = {}; }
     attachShadow() { this.shadowRoot = { replaceChildren(...children) { this.children = children; } }; }
-    append() {}
+    append(...children) { this.children = [...(this.children ?? []), ...children]; }
     setAttribute() {}
     getBoundingClientRect() { return { top: this.top ?? 56 }; }
   }
@@ -34,7 +37,8 @@ function fixture(config = {}) {
     constructor(type, options = {}) { super(type, options); this.detail = options.detail; }
   }
   const context = vm.createContext({ HTMLElement: Element, Event, CustomEvent, URL, URLSearchParams, TextEncoder,
-    console, setTimeout, clearTimeout, ResizeObserver, window: win,
+    console, setTimeout(callback) { disconnectTimers.set(++timerSequence, callback); return timerSequence; },
+    clearTimeout(id) { disconnectTimers.delete(id); }, ResizeObserver, window: win,
     document: { createElement: () => new Element() },
     customElements: { get: id => registry.get(id), define: (id, value) => {
       assert.ok(![...registry.values()].includes(value), 'Distinct element constructors'); registry.set(id, value);
@@ -56,9 +60,59 @@ function fixture(config = {}) {
     resizeFrames.clear();
     for (const callback of callbacks) callback();
   }
-  return { card, registry, messages, send, frame, Card, win, resize, resizeFrames, resizeObservers };
+  return { card, registry, messages, send, frame, Card, win, resize, resizeFrames, resizeObservers,
+    disconnect() { for (const callback of disconnectTimers.values()) callback(); disconnectTimers.clear(); } };
 }
 const flush = () => new Promise(resolve => setImmediate(resolve));
+
+test('unchanged viewer URLs reuse iframe and session; refresh deliberately replaces them', () => {
+  const f = fixture({ height: '540px' });
+  f.card._render();
+  const frame = f.card._iframe;
+  f.card._session = 'existing-session';
+  f.card.setConfig({ site_url: 'https://site.example', height: '600px', title: 'Updated house' });
+  f.card._render();
+  assert.equal(f.card._iframe, frame);
+  assert.equal(f.card._session, 'existing-session');
+  assert.equal(frame.style.height, '600px');
+  assert.equal(frame.title, 'Updated house');
+  f.card._refreshButton.dispatchEvent(new Event('click'));
+  assert.notEqual(f.card._iframe, frame);
+  assert.equal(f.card._session, null);
+  assert.equal(f.card._iframe.src, f.card._buildEmbedUrl());
+  const refreshed = f.card._iframe;
+  f.card.setConfig({ site_url: 'https://site.example/?project=other', height: '600px' });
+  f.card._render();
+  assert.notEqual(f.card._iframe, refreshed);
+});
+
+test('brief detach preserves session and long detach cleans subscriptions then signals reconnect', async () => {
+  const f = fixture({ height: '540px' });
+  f.card._render();
+  const iframe = f.card._iframe;
+  const messages = [];
+  iframe.contentWindow = { postMessage: message => messages.push(message) };
+  f.card._session = 'retained-session';
+  f.card._highestRequestId = 10;
+  let stopped = 0;
+  f.card._subscriptions.set('subscription', { active: true, stop: () => { stopped++; } });
+  f.card.disconnectedCallback();
+  f.card.connectedCallback();
+  f.disconnect();
+  assert.equal(f.card._iframe, iframe);
+  assert.equal(stopped, 0);
+  assert.equal(f.card._session, 'retained-session');
+  f.card.disconnectedCallback();
+  f.disconnect();
+  await flush();
+  assert.equal(stopped, 1);
+  assert.equal(f.card._subscriptions.size, 0);
+  f.card.connectedCallback();
+  assert.equal(f.card._iframe, iframe);
+  assert.equal(f.card._highestRequestId, 10);
+  assert.ok(messages.some(message => message.payload.reconnect === true));
+  f.card._resetSession();
+});
 
 test('bridge auto height fills the viewport below its actual top and tracks layout and viewport changes', () => {
   const f = fixture();
@@ -91,6 +145,46 @@ test('bridge auto height fills the viewport below its actual top and tracks layo
   f.resize();
   assert.equal(iframe.style.height, '1200px');
   f.card.disconnectedCallback();
+});
+
+test('retained iframe provider restores entity subscriptions after a long detach', async () => {
+  const f = fixture({ height: '540px' });
+  f.card._render();
+  const iframe = f.card._iframe;
+  const win = new EventTarget();
+  const frame = {};
+  const parent = { postMessage: data => f.card._handleMessage({ source: frame, origin: 'https://site.example', data }) };
+  frame.postMessage = data => {
+    const event = new Event('message');
+    Object.assign(event, { data, origin: 'https://ha.example', source: parent });
+    win.dispatchEvent(event);
+  };
+  iframe.contentWindow = frame;
+  const provider = createBridgeProvider({ windowRef: win, parentWindow: parent,
+    parentOrigin: 'https://ha.example', allowedParentOrigins: ['https://ha.example'], sessionId: 'retained' });
+  const snapshots = [];
+  try {
+    const stop = await provider.subscribeEntities(['light.test'], state => snapshots.push(state));
+    assert.equal(snapshots.at(-1)['light.test'].state, 'on');
+    f.card.disconnectedCallback();
+    f.disconnect();
+    assert.equal(f.card._subscriptions.size, 0);
+    f.card._hass.states['light.test'].state = 'off';
+    f.card.connectedCallback();
+    await flush();
+    assert.equal(f.card._iframe, iframe);
+    assert.equal(f.card._subscriptions.size, 1);
+    assert.equal(snapshots.at(-1)['light.test'].state, 'off');
+    f.card._hass.states['light.test'].state = 'on';
+    f.card._pushState();
+    assert.equal(snapshots.at(-1)['light.test'].state, 'on');
+    await stop();
+  } finally {
+    await provider.dispose();
+    f.card.disconnectedCallback();
+    f.disconnect();
+    f.card._resetSession();
+  }
 });
 
 test('bridge preserves explicit heights and removes auto-size work on reconfiguration and disconnect', () => {

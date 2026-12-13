@@ -67,7 +67,7 @@ import { createProjectStore } from '../projects/project-store.js';
 import { createDemoProject } from '../projects/demo.js';
 import { createLoadingScreen } from './loading-screen.js';
 import { createThemeSettings } from './theme.js';
-import { getRenderQuality, readLowResolution, createRenderQualitySettings } from '../scene/render-quality.js';
+import { getRenderQuality, readLowResolution, createRenderQualitySettings, applyShadowQuality } from '../scene/render-quality.js';
 import { migrateHouseElevation } from '../../../shared/static-geometry.js';
 import { createServerProvider, createBridgeProvider } from '../ha/provider.js';
 import { createEntityStore } from '../ha/entity-store.js';
@@ -369,6 +369,7 @@ async function start() {
     onChange(lowResolution) {
       const quality = getRenderQuality({ width: window.innerWidth, pixelRatio: window.devicePixelRatio, lowResolution });
       renderer.setPixelRatio(quality.pixelRatio);
+      applyShadowQuality(light, quality);
       renderer.shadowMap.enabled = quality.shadows;
       renderer.shadowMap.needsUpdate = true;
       resize();

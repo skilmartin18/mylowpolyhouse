@@ -146,6 +146,17 @@ export function createBridgeProvider({
     const msg = event.data;
     if (event.source !== parentWindow || event.origin !== parentOrigin || !isEnvelope(msg) || msg.sessionId !== sessionId) return;
     if (msg.type === 'event') {
+      if (msg.payload.reconnect === true && parentAuthorized && !disposed) {
+        ready = handshake().then(async status => {
+          for (const [subscriptionId, subscription] of subscriptions) {
+            if (!subscriptions.has(subscriptionId)) continue;
+            await request(subscription.type, { ...subscription.payload, subscriptionId });
+          }
+          return status;
+        });
+        ready.catch(() => {});
+        return;
+      }
       if (msg.payload.connection?.connected === false) {
         bridgeConnected = false;
         for (const entry of subscriptions.values()) if (entry.type === 'subscribeEntities') {
@@ -197,7 +208,7 @@ export function createBridgeProvider({
   };
   async function subscribe(type, payload, listener) {
     const subscriptionId = `sub-${++sequence}`;
-    subscriptions.set(subscriptionId, { type, listener, ids: payload.ids });
+    subscriptions.set(subscriptionId, { type, listener, ids: payload.ids, payload });
     try { await invoke(type, { ...payload, subscriptionId }); }
     catch (error) { subscriptions.delete(subscriptionId); throw error; }
     return async () => {

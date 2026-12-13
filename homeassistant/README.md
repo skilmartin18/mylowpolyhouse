@@ -6,3 +6,13 @@ compatibility aliases and limited offline card.
 
 For hosting and access restrictions, see [deployment](../docs/deployment.md).
 The editor has no login; Home Assistant permissions are separate.
+
+The hosted bridge reuses its iframe when the viewer URL is unchanged. Title and
+height changes do not reload the house. Brief detachments preserve the bridge
+session; longer detachments stop subscriptions and restore them on reconnect
+if the iframe document survives. Home Assistant can still unload the iframe
+when it destroys a dashboard view.
+
+Use the refresh icon in the card's bottom-right corner to force a viewer reload.
+After updating, refresh the bridge resource in Home Assistant as well as
+rebuilding the hosted app so both sides use the updated reconnect protocol.
