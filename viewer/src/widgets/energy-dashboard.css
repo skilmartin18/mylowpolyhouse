@@ -1,0 +1,44 @@
+.mlph-energy {
+  position: relative;
+  z-index: 25;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border, var(--rule, #526078));
+  border-radius: 12px;
+  background: var(--panel, #172131);
+  box-shadow: 0 4px 20px #0002;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+:is(.mlph-energy, .mlph-energy-configuration) {
+  color: var(--text, var(--ink, #f3f6fa));
+  font: 13px/1.45 system-ui, sans-serif;
+}
+.mlph-energy h2 { font-size: 15px; margin: 0 0 8px; }
+.mlph-energy-readings { margin: 0; display: grid; gap: 8px; }
+.mlph-energy-reading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.mlph-energy-reading dt { flex: 0 1 auto; }
+.mlph-energy-reading dd { margin: 0; min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.mlph-energy-reading strong { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.mlph-energy-reading small { display: block; }
+.mlph-energy-status { margin: 8px 0 0; font-size: 11px; }
+:is(.mlph-energy, .mlph-energy-configuration) p { overflow-wrap: anywhere; }
+.mlph-energy-configuration label { display: grid; gap: 4px; margin: 10px 0; }
+.mlph-energy-configuration :is(input, button) {
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px;
+  background: var(--panel, #172131);
+  color: inherit;
+  border: 1px solid var(--border, var(--rule, #526078));
+  border-radius: 6px;
+  font: inherit;
+}
+.mlph-energy-configuration input { width: 100%; }
+.mlph-energy-configuration button { cursor: pointer; }
+.mlph-energy-configuration :disabled { opacity: .55; cursor: default; }
+.mlph-energy-configuration :focus-visible { outline: 2px solid var(--accent, #80c7ff); outline-offset: 2px; }
+.mlph-energy[hidden], :is(.mlph-energy, .mlph-energy-configuration) [hidden] { display: none; }

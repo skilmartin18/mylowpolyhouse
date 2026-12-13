@@ -1,0 +1,21 @@
+.mlph-weather {
+  position: relative;
+  z-index: 25;
+  box-sizing: border-box;
+  width: 100%;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid var(--border, #d6dacb);
+  border-radius: 12px;
+  background: var(--panel, #f9f8ef);
+  color: var(--text, #263b2b);
+  box-shadow: 0 4px 20px #0002;
+  font: 13px/1.45 system-ui, sans-serif;
+  pointer-events: auto;
+}
+.mlph-weather [hidden] { display: none; }
+.mlph-weather h2 { font-size: 15px; margin: 0 0 4px; }
+.mlph-weather-condition { display: block; text-transform: capitalize; overflow-wrap: anywhere; }
+.mlph-weather-metrics { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 8px 0 0; }
+.mlph-weather dd { margin: 0; text-align: end; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.mlph-weather-status { margin: 6px 0 0; font-size: 11px; overflow-wrap: anywhere; color: var(--muted, #4c594a); }

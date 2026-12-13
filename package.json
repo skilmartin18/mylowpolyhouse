@@ -1,0 +1,25 @@
+{
+  "name": "mylowpolyhouse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An editable low-poly house and garden with optional Home Assistant integration.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite viewer",
+    "start": "node server/index.js",
+    "build": "vite build viewer",
+    "build:ha": "vite build --config vite.ha.config.js",
+    "preview": "vite preview viewer",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "three": "^0.183.2"
+  },
+  "devDependencies": {
+    "vite": "^7.3.1"
+  }
+}

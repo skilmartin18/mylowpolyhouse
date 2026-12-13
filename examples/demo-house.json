@@ -1,0 +1,404 @@
+{
+  "format": "mylowpolyhouse-project",
+  "version": 1,
+  "project": {
+    "schemaVersion": 2,
+    "projectId": "synthetic-demo",
+    "name": "ExampleLowPolyHouse",
+    "presentation": {
+      "title": "ExampleLowPolyHouse",
+      "description": "",
+      "showWeather": false,
+      "showElectricity": false
+    },
+    "layout": {
+      "version": 1,
+      "scratch": false,
+      "solarModelsMigrated": true,
+      "terrainConfig": {
+        "kind": "synthetic",
+        "label": "Designed hillside · 3 m grid · local zero · not surveyed",
+        "grid": {
+          "x": -18,
+          "z": -18,
+          "step": 3,
+          "columns": 13,
+          "rows": 13,
+          "heightsCm": [
+            [60, 63, 65, 68, 70, 73, 75, 78, 80, 83, 85, 88, 90],
+            [50, 53, 55, 58, 60, 63, 65, 68, 70, 73, 75, 78, 80],
+            [40, 43, 45, 48, 50, 53, 55, 58, 60, 63, 65, 68, 70],
+            [30, 33, 35, 38, 40, 43, 45, 48, 50, 53, 55, 58, 60],
+            [20, 23, 25, 28, 30, 33, 35, 38, 40, 43, 45, 48, 50],
+            [10, 13, 15, 18, 20, 23, 25, 28, 30, 33, 35, 38, 40],
+            [0, 3, 5, 8, 10, 13, 15, 18, 20, 23, 25, 28, 30],
+            [-10, -7, -5, -2, 0, 3, 5, 8, 10, 13, 15, 18, 20],
+            [-20, -17, -15, -12, -10, -7, -5, -2, 0, 3, 5, 8, 10],
+            [-30, -27, -25, -22, -20, -17, -15, -12, -10, -7, -5, -2, 0],
+            [-40, -37, -35, -32, -30, -27, -25, -22, -20, -17, -15, -12, -10],
+            [-50, -47, -45, -42, -40, -37, -35, -32, -30, -27, -25, -22, -20],
+            [-60, -57, -55, -52, -50, -47, -45, -42, -40, -37, -35, -32, -30]
+          ]
+        },
+        "context": [[-18, -18], [18, -18], [18, 18], [-18, 18]],
+        "parcel": [[-13, -11], [-6, -14], [10, -12], [14, -5], [13, 12], [5, 15], [-11, 14], [-14, 5]],
+        "pads": [
+          {
+            "polygons": [[[-6.4, -4.4], [6.4, -4.4], [6.4, 7.2], [-6.4, 7.2]]],
+            "elevation": 0,
+            "apron": 0.3,
+            "blend": 1.8
+          },
+          {
+            "polygons": [[[-11.3, -8.3], [-6.7, -8.3], [-6.7, -3.7], [-11.3, -3.7]]],
+            "elevation": 0.32,
+            "apron": 0.25,
+            "blend": 1.2
+          },
+          {
+            "polygons": [[[7.7, -11.3], [12.3, -11.3], [12.3, -6.7], [7.7, -6.7]]],
+            "elevation": 0.74,
+            "apron": 0.3,
+            "blend": 1.5
+          }
+        ]
+      },
+      "walls": [
+        {
+          "id": "demo-wall-rear",
+          "a": [-6, -4], "b": [6, -4],
+          "exterior": true, "height": 2.7, "groupId": "demo-home",
+          "openings": [
+            {"id": "demo-window-living-rear", "start": 0.08, "end": 0.29, "sill": 0.75, "head": 2.35, "kind": "window"},
+            {"id": "demo-window-kitchen", "start": 0.48, "end": 0.62, "sill": 1.05, "head": 2.35, "kind": "window"},
+            {"id": "demo-window-bedroom-rear", "start": 0.74, "end": 0.92, "sill": 0.85, "head": 2.35, "kind": "window"}
+          ]
+        },
+        {
+          "id": "demo-wall-wing-east",
+          "a": [6, -4], "b": [6, 1],
+          "exterior": true, "height": 2.7, "groupId": "demo-home",
+          "openings": [
+            {"id": "demo-window-bedroom-east", "start": 0.14, "end": 0.46, "sill": 0.85, "head": 2.35, "kind": "window"},
+            {"id": "demo-window-bath", "start": 0.74, "end": 0.9, "sill": 1.65, "head": 2.35, "kind": "window"}
+          ]
+        },
+        {
+          "id": "demo-wall-wing-courtyard",
+          "a": [6, 1], "b": [2, 1],
+          "exterior": true, "height": 2.7, "groupId": "demo-home",
+          "openings": [
+            {"id": "demo-window-bedroom-courtyard", "start": 0.58, "end": 0.86, "sill": 0.85, "head": 2.35, "kind": "window"}
+          ]
+        },
+        {
+          "id": "demo-wall-studio-courtyard",
+          "a": [2, 1], "b": [2, 4],
+          "exterior": true, "height": 2.7, "groupId": "demo-home",
+          "openings": [
+            {"id": "demo-door-studio-terrace", "start": 0.26, "end": 0.8, "sill": 0, "head": 2.35, "kind": "slider"}
+          ]
+        },
+        {
+          "id": "demo-wall-entry",
+          "a": [2, 4], "b": [-6, 4],
+          "exterior": true, "height": 2.7, "groupId": "demo-home",
+          "openings": [
+            {"id": "demo-window-studio-front", "start": 0.06, "end": 0.25, "sill": 0.85, "head": 2.35, "kind": "window"},
+            {"id": "demo-door-living-terrace", "start": 0.43, "end": 0.66, "sill": 0, "head": 2.35, "kind": "slider"},
+            {"id": "demo-door-entry", "start": 0.76, "end": 0.885, "sill": 0, "head": 2.2, "kind": "door"}
+          ]
+        },
+        {
+          "id": "demo-wall-west",
+          "a": [-6, 4], "b": [-6, -4],
+          "exterior": true, "height": 2.7, "groupId": "demo-home",
+          "openings": [
+            {"id": "demo-window-living-west", "start": 0.3, "end": 0.6, "sill": 0.75, "head": 2.35, "kind": "window"}
+          ]
+        },
+        {
+          "id": "demo-wall-living-spine",
+          "a": [-1, -4], "b": [-1, 4],
+          "exterior": false, "height": 2.7, "groupId": "demo-home",
+          "openings": [
+            {"id": "demo-door-kitchen-living", "start": 0.14, "end": 0.265, "sill": 0, "head": 2.2, "kind": "door"},
+            {"id": "demo-door-hall-living", "start": 0.44, "end": 0.565, "sill": 0, "head": 2.2, "kind": "door"}
+          ]
+        },
+        {
+          "id": "demo-wall-kitchen-hall",
+          "a": [-1, -1], "b": [2, -1],
+          "exterior": false, "height": 2.7, "groupId": "demo-home",
+          "openings": [
+            {"id": "demo-door-kitchen-hall", "start": 0.36, "end": 0.693, "sill": 0, "head": 2.2, "kind": "door"}
+          ]
+        },
+        {
+          "id": "demo-wall-studio-hall",
+          "a": [-1, 1], "b": [2, 1],
+          "exterior": false, "height": 2.7, "groupId": "demo-home",
+          "openings": [
+            {"id": "demo-door-studio-hall", "start": 0.36, "end": 0.693, "sill": 0, "head": 2.2, "kind": "door"}
+          ]
+        },
+        {
+          "id": "demo-wall-bedroom-spine",
+          "a": [2, -4], "b": [2, 1],
+          "exterior": false, "height": 2.7, "groupId": "demo-home",
+          "openings": [
+            {"id": "demo-door-bedroom-hall", "start": 0.7, "end": 0.9, "sill": 0, "head": 2.2, "kind": "door"}
+          ]
+        },
+        {
+          "id": "demo-wall-bath-west",
+          "a": [4, -1], "b": [4, 1],
+          "exterior": false, "height": 2.7, "groupId": "demo-home",
+          "openings": [
+            {"id": "demo-door-bath", "start": 0.25, "end": 0.75, "sill": 0, "head": 2.2, "kind": "door"}
+          ]
+        },
+        {
+          "id": "demo-wall-bath-rear",
+          "a": [4, -1], "b": [6, -1],
+          "exterior": false, "height": 2.7, "groupId": "demo-home",
+          "openings": []
+        },
+        {
+          "id": "demo-retreat-rear",
+          "a": [8, -11], "b": [12, -11],
+          "exterior": true, "baseY": 0.9, "height": 2.45, "groupId": "demo-retreat",
+          "openings": [
+            {"id": "demo-retreat-window-rear", "start": 0.2, "end": 0.8, "sill": 0.75, "head": 2.15, "kind": "window"}
+          ]
+        },
+        {
+          "id": "demo-retreat-east",
+          "a": [12, -11], "b": [12, -7],
+          "exterior": true, "baseY": 0.9, "height": 2.45, "groupId": "demo-retreat",
+          "openings": []
+        },
+        {
+          "id": "demo-retreat-front",
+          "a": [12, -7], "b": [8, -7],
+          "exterior": true, "baseY": 0.9, "height": 2.45, "groupId": "demo-retreat",
+          "openings": [
+            {"id": "demo-retreat-slider", "start": 0.2, "end": 0.8, "sill": 0, "head": 2.15, "kind": "slider"}
+          ]
+        },
+        {
+          "id": "demo-retreat-west",
+          "a": [8, -7], "b": [8, -11],
+          "exterior": true, "baseY": 0.9, "height": 2.45, "groupId": "demo-retreat",
+          "openings": [
+            {"id": "demo-retreat-window-west", "start": 0.2, "end": 0.8, "sill": 0.75, "head": 2.15, "kind": "window"}
+          ]
+        },
+        {
+          "id": "demo-canopy-post-nw", "a": [-2.55, 4.6], "b": [-2.33, 4.6],
+          "exterior": true, "baseY": 0.18, "height": 2.42, "groupId": "demo-canopy", "openings": []
+        },
+        {
+          "id": "demo-canopy-post-ne", "a": [0.73, 4.6], "b": [0.95, 4.6],
+          "exterior": true, "baseY": 0.18, "height": 2.42, "groupId": "demo-canopy", "openings": []
+        },
+        {
+          "id": "demo-canopy-post-sw", "a": [-2.55, 6.7], "b": [-2.33, 6.7],
+          "exterior": true, "baseY": 0.18, "height": 2.42, "groupId": "demo-canopy", "openings": []
+        },
+        {
+          "id": "demo-canopy-post-se", "a": [0.73, 6.7], "b": [0.95, 6.7],
+          "exterior": true, "baseY": 0.18, "height": 2.42, "groupId": "demo-canopy", "openings": []
+        }
+      ],
+      "rooms": [
+        {"id": "demo-room-living", "name": "Living / dining", "at": [-3.5, 0.5]},
+        {"id": "demo-room-kitchen", "name": "Kitchen", "at": [0.5, -2.5]},
+        {"id": "demo-room-hall", "name": "Hall", "at": [0.5, 0]},
+        {"id": "demo-room-studio", "name": "Studio", "at": [0.5, 2.5]},
+        {"id": "demo-room-bedroom", "name": "Bedroom", "at": [4, -2.5]},
+        {"id": "demo-room-bath", "name": "Bathroom", "at": [5, 0]},
+        {"id": "demo-room-retreat", "name": "Garden retreat", "at": [10, -9]},
+        {"id": "demo-room-terrace", "name": "Outdoor dining", "at": [-0.8, 5.6]}
+      ],
+      "surfaces": [
+        {"id": "demo-terrace", "name": "Stone entertaining terrace", "kind": "paver", "points": [[-6, 4], [6, 4], [6, 7], [-6, 7]], "custom": true, "layer": "surface"},
+        {"id": "demo-entry-path", "name": "Entry walk", "kind": "paving", "points": [[-5.3, 7], [-3.9, 7], [-3.9, 14], [-5.3, 14]], "custom": true, "layer": "surface"},
+        {"id": "demo-workshop-path", "name": "Workshop garden walk", "kind": "paver", "points": [[-8.8, -4], [-7.6, -4], [-7.6, 4.8], [-6, 4.8], [-6, 6], [-8.8, 6]], "custom": true, "layer": "surface"},
+        {"id": "demo-driveway", "name": "Side access court", "kind": "driveway", "points": [[8, -6], [11, -6], [11, 12.8], [8, 13.8]], "custom": true, "layer": "surface"},
+        {"id": "demo-east-path", "name": "Terrace to side court", "kind": "paving", "points": [[6, 5], [8, 5], [8, 6.2], [6, 6.2]], "custom": true, "layer": "surface"},
+        {"id": "demo-west-bed", "name": "Native woodland border", "kind": "planting", "points": [[-12.5, -1], [-9.5, -1], [-9.5, 8], [-12, 8.5]], "custom": true, "layer": "surface"},
+        {"id": "demo-rear-bed", "name": "Rear canopy garden", "kind": "planting", "points": [[-5.5, -11], [7, -11], [7, -8], [-5.5, -8]], "custom": true, "layer": "surface"},
+        {"id": "demo-east-bed", "name": "Dry garden ribbon", "kind": "planting", "points": [[11.6, -4], [13, -4], [12.7, 8], [11.6, 8]], "custom": true, "layer": "surface"},
+        {"id": "demo-herb-bed", "name": "Herb and flower garden", "kind": "planting", "points": [[-1.5, 8.2], [5.5, 8.2], [5.5, 10.3], [-1.5, 10.3]], "custom": true, "layer": "surface"},
+        {"id": "demo-courtyard-bed", "name": "Courtyard planting island", "kind": "planting", "points": [[3.2, 2], [5.5, 2], [5.5, 3.3], [3.2, 3.3]], "custom": true, "layer": "surface"},
+        {"id": "demo-orchard-bed", "name": "Pocket orchard", "kind": "planting", "points": [[-10.8, 9.5], [-6.5, 9.5], [-6.5, 12.8], [-10.8, 12.8]], "custom": true, "layer": "surface"},
+        {"id": "demo-retreat-walk", "name": "Retreat garden path", "kind": "paver", "points": [[6, -6], [8.6, -6], [8.6, -5.2], [7, -5.2], [7, 1], [6.2, 1], [6.2, -5.2], [6, -5.2]], "custom": true, "layer": "surface"},
+        {"id": "demo-vegetable-court", "name": "Productive garden gravel court", "kind": "paving", "points": [[-3, 8], [3, 8], [3, 11.4], [-3, 11.4]], "custom": true, "layer": "surface"},
+        {"id": "demo-front-border", "name": "Arrival flower ribbon", "kind": "planting", "points": [[-3.6, 12.2], [6.5, 12.2], [6.5, 13.3], [-3.6, 13.3]], "custom": true, "layer": "surface"}
+      ],
+      "outbuildings": [
+        {
+          "id": "demo-workshop",
+          "name": "Garden workshop",
+          "boundsWorld": [-11, -8, -7, -4],
+          "height": 2.35,
+          "rise": 0.45,
+          "finish": "metal",
+          "front": "street",
+          "ridgeAxis": "z",
+          "openings": null
+        }
+      ],
+      "slabs": [
+        {"id": "demo-floor-living", "name": "Living oak floor", "finish": "wood", "points": [[-6, -4], [-1, -4], [-1, 4], [-6, 4]], "elevation": 0.16, "thickness": 0.16},
+        {"id": "demo-floor-kitchen", "name": "Kitchen stone floor", "finish": "paver", "points": [[-1, -4], [2, -4], [2, -1], [-1, -1]], "elevation": 0.16, "thickness": 0.16},
+        {"id": "demo-floor-hall", "name": "Hall floor", "finish": "floor", "points": [[-1, -1], [2, -1], [2, 1], [-1, 1]], "elevation": 0.16, "thickness": 0.16},
+        {"id": "demo-floor-studio", "name": "Studio oak floor", "finish": "wood", "points": [[-1, 1], [2, 1], [2, 4], [-1, 4]], "elevation": 0.16, "thickness": 0.16},
+        {"id": "demo-floor-bedroom", "name": "Bedroom oak floor", "finish": "wood", "points": [[2, -4], [6, -4], [6, -1], [4, -1], [4, 1], [2, 1]], "elevation": 0.16, "thickness": 0.16},
+        {"id": "demo-floor-bath", "name": "Bathroom stone floor", "finish": "paver", "points": [[4, -1], [6, -1], [6, 1], [4, 1]], "elevation": 0.16, "thickness": 0.16},
+        {"id": "demo-deck-courtyard", "name": "Raised timber courtyard deck", "finish": "wood", "points": [[2, 1], [6, 1], [6, 4], [2, 4]], "elevation": 0.18, "thickness": 0.12},
+        {"id": "demo-floor-retreat", "name": "Retreat timber floor", "finish": "wood", "points": [[8, -11], [12, -11], [12, -7], [8, -7]], "elevation": 0.9, "thickness": 0.16},
+        {"id": "demo-retreat-landing", "name": "Retreat entry landing", "finish": "wood", "points": [[8.5, -7], [11.5, -7], [11.5, -6.5], [8.5, -6.5]], "elevation": 0.9, "thickness": 0.16},
+        {"id": "demo-retreat-step", "name": "Retreat garden step", "finish": "paver", "points": [[8.5, -6.5], [11.5, -6.5], [11.5, -6], [8.5, -6]], "elevation": 0.72, "thickness": 0.16}
+      ],
+      "roofs": [
+        {
+          "id": "demo-roof-main", "name": "Main flat metal roof",
+          "boundsWorld": [-6.12, -4.12, 2, 4.12],
+          "style": "flat", "baseY": 2.86, "rise": 0, "overhang": 0,
+          "ridgeAxis": "z", "material": "metal", "groupId": "demo-home",
+          "wallIds": ["demo-wall-rear", "demo-wall-west", "demo-wall-entry", "demo-wall-studio-courtyard", "demo-wall-living-spine", "demo-wall-kitchen-hall", "demo-wall-studio-hall"]
+        },
+        {
+          "id": "demo-roof-wing", "name": "Bedroom gable roof",
+          "boundsWorld": [2, -4.12, 6.12, 1.12],
+          "style": "gable", "baseY": 2.86, "rise": 1.05, "overhang": 0,
+          "ridgeAxis": "z", "material": "houseTile", "groupId": "demo-home",
+          "wallIds": ["demo-wall-wing-east", "demo-wall-wing-courtyard", "demo-wall-bedroom-spine", "demo-wall-bath-west", "demo-wall-bath-rear"]
+        },
+        {
+          "id": "demo-roof-retreat", "name": "Garden retreat hip roof",
+          "boundsWorld": [8, -11, 12, -7],
+          "style": "hip", "baseY": 3.35, "rise": 0.95, "overhang": 0.22,
+          "ridgeAxis": "z", "material": "roof", "groupId": "demo-retreat",
+          "wallIds": ["demo-retreat-rear", "demo-retreat-east", "demo-retreat-front", "demo-retreat-west"]
+        },
+        {
+          "id": "demo-roof-canopy", "name": "Floating terrace canopy",
+          "boundsWorld": [-2.6, 4.45, 1, 6.85],
+          "style": "flat", "baseY": 2.6, "rise": 0, "overhang": 0,
+          "ridgeAxis": "x", "material": "metal", "groupId": "demo-canopy",
+          "wallIds": ["demo-canopy-post-nw", "demo-canopy-post-ne", "demo-canopy-post-sw", "demo-canopy-post-se"]
+        }
+      ],
+      "lights": [
+        {"id": "demo-light-living", "name": "Living / dining", "kind": "ceiling", "at": [-3.5, 0], "y": 2.72, "parentKind": "house", "mode": "auto", "brightness": 0.8, "isRoomLight": false},
+        {"id": "demo-light-kitchen", "name": "Kitchen", "kind": "ceiling", "at": [0.5, -2.5], "y": 2.72, "parentKind": "house", "mode": "auto", "brightness": 0.9, "isRoomLight": false},
+        {"id": "demo-light-hall", "name": "Hall", "kind": "ceiling", "at": [0.5, 0], "y": 2.72, "parentKind": "house", "mode": "auto", "brightness": 0.6, "isRoomLight": false},
+        {"id": "demo-light-studio", "name": "Studio", "kind": "ceiling", "at": [0.5, 2.5], "y": 2.72, "parentKind": "house", "mode": "auto", "brightness": 0.8, "isRoomLight": false},
+        {"id": "demo-light-bedroom", "name": "Bedroom", "kind": "ceiling", "at": [4, -2.5], "y": 2.72, "parentKind": "house", "mode": "auto", "brightness": 0.6, "isRoomLight": false},
+        {"id": "demo-light-bath", "name": "Bathroom", "kind": "ceiling", "at": [5, 0], "y": 2.72, "parentKind": "house", "mode": "auto", "brightness": 0.8, "isRoomLight": false},
+        {"id": "demo-light-workshop", "name": "Workshop", "kind": "ceiling", "at": [-9, -6], "y": 2.26, "parentKind": "outbuilding", "parentName": "Garden workshop", "mode": "auto", "brightness": 0.7, "isRoomLight": false},
+        {"id": "demo-light-terrace", "name": "Terrace wash", "kind": "floodlight", "at": [1.8, 4.15], "y": 2.45, "parentKind": "garden", "target": [-2.5, -2, 2.5], "mode": "auto", "brightness": 0.65, "isRoomLight": false},
+        {"id": "demo-light-courtyard", "name": "Courtyard wash", "kind": "floodlight", "at": [5.8, 1.2], "y": 2.35, "parentKind": "garden", "target": [-1, -2, 2], "mode": "auto", "brightness": 0.5, "isRoomLight": false},
+        {"id": "demo-light-path-1", "name": "Solar walk light · illustrative 1", "kind": "ceiling", "at": [-5.6, 8], "y": 0.35, "parentKind": "garden", "mode": "auto", "brightness": 0.25, "isRoomLight": false},
+        {"id": "demo-light-path-2", "name": "Solar walk light · illustrative 2", "kind": "ceiling", "at": [-5.6, 10.3], "y": 0.2, "parentKind": "garden", "mode": "auto", "brightness": 0.25, "isRoomLight": false},
+        {"id": "demo-light-path-3", "name": "Solar walk light · illustrative 3", "kind": "ceiling", "at": [-5.6, 12.6], "y": 0.1, "parentKind": "garden", "mode": "auto", "brightness": 0.25, "isRoomLight": false},
+        {"id": "demo-light-retreat", "name": "Garden retreat", "kind": "ceiling", "at": [10, -9], "y": 3.18, "parentKind": "garden", "mode": "auto", "brightness": 0.65, "isRoomLight": false},
+        {"id": "demo-light-dining", "name": "Covered dining lantern", "kind": "ceiling", "at": [-0.8, 5.6], "y": 2.5, "parentKind": "garden", "mode": "auto", "brightness": 0.45, "isRoomLight": false},
+        {"id": "demo-light-workshop-wash", "name": "Workshop door wash", "kind": "floodlight", "at": [-9, -3.9], "y": 2.55, "parentKind": "garden", "target": [0, -2, 2], "mode": "auto", "brightness": 0.35, "isRoomLight": false},
+        {"id": "demo-light-retreat-entry", "name": "Retreat entry wash", "kind": "floodlight", "at": [11.8, -6.9], "y": 2.75, "parentKind": "garden", "target": [-1, -2, 1.5], "mode": "auto", "brightness": 0.35, "isRoomLight": false}
+      ],
+      "models": [
+        {"id": "demo-sofa", "kind": "sofa", "name": "Sage linen sofa", "x": -4.35, "z": 1.8, "scale": 1, "rotation": 1.5707963267948966, "seed": 1},
+        {"id": "demo-dining", "kind": "dining-table", "name": "Four-seat oak dining set", "x": -3.55, "z": -2.75, "scale": 1, "rotation": 0, "seed": 2},
+        {"id": "demo-island", "kind": "kitchen-island", "name": "Stone kitchen workbench", "x": 0.45, "z": -3.1, "scale": 1, "rotation": 0, "seed": 3},
+        {"id": "demo-pc", "kind": "pc-desk", "name": "Studio workstation", "x": 0.45, "z": 3.35, "scale": 1, "rotation": 3.141592653589793, "seed": 4},
+        {"id": "demo-bed", "kind": "bed-queen", "name": "Primary queen bed", "x": 3.6, "z": -2.55, "scale": 1, "rotation": 0, "seed": 5},
+        {"id": "demo-bath", "kind": "bathtub", "name": "Soaking bath", "x": 5.05, "z": 0.4, "scale": 1, "rotation": 0, "seed": 6},
+        {"id": "demo-av", "kind": "av-unit", "name": "Living media console", "x": -1.55, "z": 1.8, "scale": 1, "rotation": -1.5707963267948966, "seed": 7},
+        {"id": "demo-speaker", "kind": "floor-speaker", "name": "Living speaker", "x": -1.6, "z": 3.2, "scale": 1, "rotation": -1.5707963267948966, "seed": 8},
+        {"id": "demo-solar", "kind": "solar-array", "name": "Sixteen-panel rooftop array", "x": -2.3, "z": 0, "scale": 1, "rotation": 0, "seed": 9, "surfaceOffset": 2.94},
+        {"id": "demo-picnic", "kind": "outdoor-table", "name": "Terrace picnic set", "x": -0.8, "z": 5.6, "scale": 1, "rotation": 0, "seed": 10, "surfaceOffset": 0.025},
+        {"id": "demo-bbq", "kind": "bbq", "name": "Terrace grill", "x": 4.7, "z": 6.35, "scale": 1, "rotation": 3.141592653589793, "seed": 11, "surfaceOffset": 0.025},
+        {"id": "demo-bench", "kind": "bench", "name": "Courtyard reading bench", "x": 4.35, "z": 1.55, "scale": 1, "rotation": 0, "seed": 12, "surfaceOffset": 0.18},
+        {"id": "demo-tank", "kind": "water-tank", "name": "Workshop rainwater tank", "x": -12.1, "z": -6.1, "scale": 1, "rotation": 0, "seed": 13},
+        {"id": "demo-pump", "kind": "water-pump", "name": "Garden irrigation pump", "x": -12.1, "z": -4.55, "scale": 0.8, "rotation": 0, "seed": 14},
+        {"id": "demo-raised-bed", "kind": "garden-bed", "name": "Kitchen herb planter", "x": 0.4, "z": 8.7, "scale": 1, "rotation": 0, "seed": 15},
+        {"id": "demo-clothesline", "kind": "clothesline", "name": "Discreet drying garden", "x": 5.6, "z": -6.65, "scale": 1, "rotation": 0, "seed": 16},
+        {"id": "demo-ac", "kind": "ac-unit", "name": "Bedroom condenser", "x": 6.7, "z": -2.2, "scale": 1, "rotation": 1.5707963267948966, "seed": 17},
+        {"id": "demo-gum", "kind": "gum", "name": "Rear specimen gum", "x": -3.8, "z": -9.7, "scale": 0.85, "rotation": 0.2, "seed": 101},
+        {"id": "demo-sheoak", "kind": "sheoak", "name": "Rear sheoak", "x": 5.1, "z": -9.7, "scale": 0.8, "rotation": 0.6, "seed": 102},
+        {"id": "demo-banksia-rear", "kind": "banksia", "name": "Rear banksia", "x": 0.5, "z": -9.25, "scale": 1.05, "rotation": 0.3, "seed": 103},
+        {"id": "demo-bottlebrush-west", "kind": "bottlebrush", "name": "Woodland bottlebrush", "x": -11.1, "z": 0.3, "scale": 1.1, "rotation": 0.7, "seed": 104},
+        {"id": "demo-banksia-west", "kind": "banksia", "name": "Woodland banksia", "x": -11.4, "z": 3.2, "scale": 1.1, "rotation": 1, "seed": 105},
+        {"id": "demo-grevillea-west", "kind": "grevillea", "name": "Woodland grevillea", "x": -10.9, "z": 6.5, "scale": 1.15, "rotation": 0.4, "seed": 106},
+        {"id": "demo-grass-east-1", "kind": "grass-tree", "name": "Dry garden grass tree", "x": 12.2, "z": -2.5, "scale": 1, "rotation": 0.1, "seed": 107},
+        {"id": "demo-grevillea-east", "kind": "grevillea", "name": "Dry garden grevillea", "x": 12.2, "z": 0.8, "scale": 0.9, "rotation": 0.5, "seed": 108},
+        {"id": "demo-grass-east-2", "kind": "grass-tree", "name": "Dry garden grass tree", "x": 12.15, "z": 4.1, "scale": 0.85, "rotation": 0.8, "seed": 109},
+        {"id": "demo-bottlebrush-east", "kind": "bottlebrush", "name": "Entrance bottlebrush", "x": 12.1, "z": 6.8, "scale": 0.9, "rotation": 0.2, "seed": 110},
+        {"id": "demo-courtyard-fringe", "kind": "loropetalum", "name": "Courtyard purple fringe", "x": 4.1, "z": 2.75, "scale": 0.8, "rotation": 0.4, "seed": 111, "surfaceOffset": 0.18},
+        {"id": "demo-courtyard-grass", "kind": "grass-tree", "name": "Courtyard sculptural grass", "x": 5, "z": 2.6, "scale": 0.6, "rotation": 0, "seed": 112, "surfaceOffset": 0.18},
+        {"id": "demo-lavender-1", "kind": "lavender", "name": "Herb border lavender", "x": -1.75, "z": 9.1, "scale": 0.8, "rotation": 0.2, "seed": 113},
+        {"id": "demo-lavender-2", "kind": "lavender", "name": "Herb border lavender", "x": 2.4, "z": 9.2, "scale": 0.85, "rotation": 0.5, "seed": 114},
+        {"id": "demo-flowers", "kind": "flowering-bush", "name": "Seasonal flower mound", "x": 4.4, "z": 9.2, "scale": 0.9, "rotation": 0.1, "seed": 115},
+        {"id": "demo-pear", "kind": "pear", "name": "Pocket orchard pear", "x": -9.7, "z": 11.2, "scale": 0.85, "rotation": 0.3, "seed": 116},
+        {"id": "demo-peach", "kind": "peach", "name": "Pocket orchard peach", "x": -7.3, "z": 11.1, "scale": 0.8, "rotation": 0.8, "seed": 117},
+        {"id": "demo-lime", "kind": "kaffir-lime", "name": "Courtyard-side lime", "x": 6.8, "z": 9.6, "scale": 0.85, "rotation": 0.4, "seed": 118},
+        {"id": "demo-van", "kind": "delica", "name": "Weekend adventure van", "x": 9.5, "z": 8.5, "scale": 1, "rotation": 0, "seed": 20, "surfaceOffset": 0.025},
+        {"id": "demo-retreat-sofa", "kind": "sofa", "name": "Retreat day sofa", "x": 10.2, "z": -10.15, "scale": 1, "rotation": 0, "seed": 21, "surfaceOffset": 0.74},
+        {"id": "demo-retreat-desk", "kind": "desk", "name": "Retreat writing desk", "x": 11.45, "z": -8.1, "scale": 1, "rotation": 1.5707963267948966, "seed": 22, "surfaceOffset": 0.74},
+        {"id": "demo-workshop-bench", "kind": "desk", "name": "Maker workbench", "x": -9, "z": -7.45, "scale": 1, "rotation": 0, "seed": 23, "surfaceOffset": 0.3},
+        {"id": "demo-printer", "kind": "3d-printer", "name": "Workbench 3D printer", "x": -9.35, "z": -7.45, "scale": 0.65, "rotation": 0, "seed": 24, "surfaceOffset": 1.05},
+        {"id": "demo-server", "kind": "server-rack", "name": "Workshop home lab", "x": -10.35, "z": -6.3, "scale": 0.75, "rotation": 1.5707963267948966, "seed": 25, "surfaceOffset": 0.3},
+        {"id": "demo-smart-socket", "kind": "smart-socket", "name": "Studio association-ready outlet", "x": 1.83, "z": 3.45, "scale": 1, "rotation": -1.5707963267948966, "seed": 26, "surfaceOffset": 0.35},
+        {"id": "demo-planter-2", "kind": "garden-bed", "name": "Vegetable planter", "x": 0.4, "z": 10.35, "scale": 1, "rotation": 0, "seed": 27},
+        {"id": "demo-herb-lavender", "kind": "lavender", "name": "Raised planter lavender", "x": -0.15, "z": 8.7, "scale": 0.5, "rotation": 0, "seed": 119, "surfaceOffset": 0.48},
+        {"id": "demo-herb-flowers", "kind": "flowering-bush", "name": "Raised planter flowers", "x": 0.8, "z": 10.35, "scale": 0.5, "rotation": 0.4, "seed": 120, "surfaceOffset": 0.48},
+        {"id": "demo-front-lavender-1", "kind": "lavender", "name": "Arrival lavender", "x": -2.5, "z": 12.65, "scale": 0.65, "rotation": 0.2, "seed": 121},
+        {"id": "demo-front-lavender-2", "kind": "lavender", "name": "Arrival lavender", "x": -0.9, "z": 12.65, "scale": 0.7, "rotation": 0.6, "seed": 122},
+        {"id": "demo-front-grass", "kind": "grass-tree", "name": "Arrival sculptural grass", "x": 1.1, "z": 12.65, "scale": 0.65, "rotation": 0, "seed": 123},
+        {"id": "demo-front-flowers-1", "kind": "flowering-bush", "name": "Arrival flowers", "x": 3.1, "z": 12.65, "scale": 0.75, "rotation": 0.5, "seed": 124},
+        {"id": "demo-front-flowers-2", "kind": "flowering-bush", "name": "Arrival flowers", "x": 5, "z": 12.65, "scale": 0.7, "rotation": 0.9, "seed": 125},
+        {"id": "demo-orchard-seat", "kind": "bench", "name": "Orchard rest bench", "x": -8.5, "z": 8.6, "scale": 1, "rotation": 3.141592653589793, "seed": 28},
+        {"id": "demo-retreat-banksia", "kind": "banksia", "name": "Retreat native screen", "x": 7, "z": -11.2, "scale": 0.85, "rotation": 0.6, "seed": 126}
+      ],
+      "cameras": [
+        {
+          "id": "cam-inside", "name": "Inside",
+          "position": [10, 27, 13], "target": [0, 0, 0],
+          "width": 19, "height": 17, "zoom": 1, "absoluteY": true,
+          "layers": {"roofs": false, "models": true, "labels": true}
+        },
+        {
+          "id": "cam-exterior", "name": "Exterior",
+          "position": [24, 18, 28], "target": [0, 0.7, 0],
+          "width": 33, "height": 29, "zoom": 1, "absoluteY": true,
+          "layers": {"roofs": true, "models": true, "labels": false}
+        },
+        {
+          "id": "cam-garden-site", "name": "Site",
+          "position": [28, 38, 32], "target": [0, 0, 0],
+          "width": 42, "height": 38, "zoom": 1, "absoluteY": true,
+          "layers": {"roofs": true, "models": true, "labels": true}
+        }
+      ],
+      "defaultCameraId": "cam-exterior",
+      "atmosphere": {
+        "timeAuto": false,
+        "hour": 18.21,
+        "dateAuto": false,
+        "date": "2026-03-21",
+        "season": "spring",
+        "weather": "sunny",
+        "weatherEntityId": ""
+      }
+    },
+    "bindings": [],
+    "weather": {},
+    "energy": {},
+    "assets": []
+  },
+  "assets": []
+}

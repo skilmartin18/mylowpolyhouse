@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-ha/
+viewer/dist/
+data/
+.env
+.env.*
+!.env.example
+/local/
+/examples/private-example-project.json
+coverage/
+*.log
+.DS_Store
+.github

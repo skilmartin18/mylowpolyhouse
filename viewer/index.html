@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f4ed">
+    <title>mylowpolyhouse</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="topbar-info">
+          <div class="site-identity">
+            <h1 id="site-heading">mylowpolyhouse</h1>
+            <p id="site-description">Your house, but smaller, and low-poly</p>
+          </div>
+          <div id="time-and-sun"><small id="location-example">Sun estimates: example location (Greenwich)</small></div>
+        </div>
+        <nav id="camera-bar" class="camera-bar" aria-label="Cameras" data-collapsed="true">
+          <button id="toggle-cameras" type="button" aria-expanded="false" aria-controls="camera-views">Cameras</button>
+          <div id="camera-views" class="camera-views"></div>
+        </nav>
+      </header>
+      <div id="viewport" role="region" aria-label="Interactive 3D house model"></div>
+      <section id="demo-preview" class="demo-preview" aria-label="Synthetic example preview" hidden>
+        <strong>Synthetic example preview</strong>
+        <p>No project is saved or published. Use this example to create a draft, or use the pencil to start with a blank lot.</p>
+        <button id="use-example" type="button">Use example</button>
+      </section>
+      <div class="left-dock">
+        <aside id="editor-panel" class="editor-panel" aria-label="Edit mode tools" hidden>
+        <div class="eyebrow">EDIT MODE</div>
+        <div class="drafting-bar" role="group" aria-label="Drafting helpers">
+          <button id="toggle-2d-draft" type="button" aria-pressed="false">2D draft</button>
+          <button id="toggle-grid" type="button" aria-pressed="false">Grid</button>
+          <button type="button" data-tool="measure" aria-pressed="false">Measure</button>
+        </div>
+        <div class="editor-tools" role="group" aria-label="Drawing tools">
+          <button type="button" data-tool="select" aria-pressed="true">Select &amp; move</button>
+          <button type="button" data-tool="add-wall" aria-pressed="false">Add wall</button>
+          <button type="button" data-tool="add-doorway" aria-pressed="false">Add doorway</button>
+          <button type="button" data-tool="add-window" aria-pressed="false">Add window</button>
+          <button type="button" data-tool="add-outbuilding" aria-pressed="false">Add shed</button>
+          <button type="button" data-tool="add-light" aria-pressed="false">Add light</button>
+          <button type="button" data-tool="add-room-label" aria-pressed="false">Add room label</button>
+          <button type="button" data-tool="delete" aria-pressed="false">Delete</button>
+        </div>
+        <div id="wall-options" class="tool-options" hidden>
+          <label for="wall-type">Wall type</label>
+          <select id="wall-type">
+            <option value="interior">Interior partition</option>
+            <option value="exterior">Exterior brick</option>
+          </select>
+        </div>
+        <div id="opening-options" class="tool-options" hidden>
+          <label for="opening-width">Width (m)</label>
+          <input id="opening-width" type="number" min="0.5" max="2.4" step="0.05" value="0.9">
+        </div>
+        <div id="light-options" class="tool-options light-options" hidden>
+          <label for="light-kind">Light</label>
+          <select id="light-kind">
+            <option value="ceiling">Ceiling light</option>
+            <option value="floodlight">Floodlight</option>
+          </select>
+          <label for="light-mode">Mode</label>
+          <select id="light-mode">
+            <option value="auto">Auto (time)</option>
+            <option value="on">Always on</option>
+            <option value="off">Off</option>
+          </select>
+          <label for="light-brightness">Brightness</label>
+          <input id="light-brightness" type="range" min="0.1" max="1" step="0.05" value="1">
+          <label for="light-ha-entity">HA entity</label>
+          <input id="light-ha-entity" type="text" list="ha-entity-list" placeholder="e.g. light.kitchen">
+        </div>
+        <div id="model-options" class="tool-options light-options" hidden>
+          <label for="model-rotation">Rotate</label>
+          <input id="model-rotation" type="range" min="0" max="360" step="5" value="0">
+          <label id="model-scale-label" for="model-scale">Scale</label>
+          <input id="model-scale" type="range" min="0.5" max="4" step="0.1" value="1">
+          <label for="model-height">Height above floor / ground (m)</label>
+          <input id="model-height" type="number" step="0.01" value="0" required>
+          <label for="model-ha-entity">HA entity</label>
+          <input id="model-ha-entity" type="text" list="ha-entity-list" placeholder="e.g. switch.bbq">
+        </div>
+        <datalist id="ha-entity-list"></datalist>
+        <div id="selection-inspector" class="inspector-box" hidden>
+          <div class="inspector-head">
+            <strong id="inspector-title">Selected</strong>
+            <button id="inspector-delete" type="button" class="danger-btn">Delete</button>
+          </div>
+          <div id="inspector-fields" class="light-options"></div>
+        </div>
+        <details id="add-surface-menu" class="surface-menu">
+          <summary>Add surface</summary>
+          <div class="surface-menu-body">
+            <label for="surface-type">Texture</label>
+            <select id="surface-type"></select>
+            <div class="surface-actions">
+              <button id="start-surface" type="button" data-tool="add-surface" aria-pressed="false">Draw surface</button>
+              <button id="finish-surface" type="button">Finish polygon</button>
+              <button id="cancel-surface" type="button">Cancel</button>
+            </div>
+          </div>
+        </details>
+        <details id="add-model-menu" class="surface-menu">
+          <summary>Add model</summary>
+          <div class="surface-menu-body" role="group" aria-label="Model placement">
+            <label for="model-kind">Model</label>
+            <select id="model-kind"></select>
+            <div class="surface-actions">
+              <button id="start-model" type="button" data-tool="add-model" aria-pressed="false">Place model</button>
+              <button id="import-glb" type="button">Import custom model (.glb)</button>
+              <input id="import-glb-file" type="file" accept=".glb,model/gltf-binary" hidden>
+            </div>
+            <p class="tool-hint">Choose a built-in model or import a binary GLB up to 20 MiB. Imported models are saved with the project.</p>
+          </div>
+        </details>
+        <details id="building-tools-menu" class="surface-menu">
+          <summary>Roofs &amp; floor slabs</summary>
+          <div class="surface-menu-body">
+            <label for="slab-finish">Slab finish</label>
+            <select id="slab-finish">
+              <option value="wood">Timber deck</option>
+              <option value="floor">Interior floor</option>
+              <option value="paving">Concrete slab</option>
+              <option value="paver">Stone pavers</option>
+              <option value="driveway">Driveway slab</option>
+            </select>
+            <div class="surface-actions">
+              <button id="start-slab" type="button" data-tool="add-slab" aria-pressed="false">Draw floor slab</button>
+              <button id="finish-slab" type="button">Finish slab</button>
+            </div>
+            <label for="auto-roof-style">Auto-roof style</label>
+            <select id="auto-roof-style">
+              <option value="hip">Hip roof</option>
+              <option value="gable">Gable roof</option>
+              <option value="flat">Flat roof</option>
+            </select>
+            <label for="roof-wall-group">Wall group / wall IDs (optional)</label>
+            <input id="roof-wall-group" type="text" placeholder="group name or comma-separated wall IDs">
+            <button id="auto-generate-roof" type="button">Generate roof for wall group</button>
+          </div>
+        </details>
+        <details id="terrain-lot-menu" class="surface-menu">
+          <summary>Terrain &amp; lot setup</summary>
+          <div class="surface-menu-body">
+            <button id="open-lot-setup" type="button">Flat lot / custom shape</button>
+            <button id="import-elevation-btn" type="button">Import elevation map</button>
+            <input id="import-elevation-file" type="file" accept=".asc,.grd,.csv,.txt,.json,.tif,.tiff" hidden>
+            <button id="reset-flat-terrain" type="button">Reset to flat terrain</button>
+            <p class="tool-hint">Elevation maps change ground height, not buildings. Use ASCII Grid, CSV, terrain JSON or uncompressed single-band GeoTIFF. Raster/CSV imports are centred locally, not aligned by GPS. Coordinates and source heights must be in metres; terrain JSON uses heightsCm. Convert compressed/tiled GeoTIFF first. Publish keeps terrain changes; Undo reverses the last change.</p>
+          </div>
+        </details>
+        <details id="underlay-menu" class="surface-menu">
+          <summary>Floorplan / photo underlay</summary>
+          <div class="surface-menu-body">
+            <div class="surface-actions">
+              <button id="upload-underlay" type="button">Upload image</button>
+              <button id="clear-underlay" type="button" disabled>Clear</button>
+              <input id="underlay-file" type="file" accept="image/*" hidden>
+            </div>
+            <div id="underlay-controls" class="light-options" hidden>
+              <label for="underlay-visible">Show</label>
+              <input id="underlay-visible" type="checkbox" checked>
+              <label for="underlay-opacity">Opacity</label>
+              <input id="underlay-opacity" type="range" min="0.1" max="1" step="0.05" value="0.45">
+              <label for="underlay-width">Width (m)</label>
+              <input id="underlay-width" type="number" min="2" max="200" step="0.5" value="24">
+              <label for="underlay-x">Offset X</label>
+              <input id="underlay-x" type="number" step="0.25" value="0">
+              <label for="underlay-z">Offset Z</label>
+              <input id="underlay-z" type="number" step="0.25" value="0">
+              <label for="underlay-rot">Rotate (°)</label>
+              <input id="underlay-rot" type="range" min="-180" max="180" step="1" value="0">
+            </div>
+            <button id="calibrate-underlay" type="button" data-tool="calibrate-underlay" aria-pressed="false" hidden>Calibrate 2-point scale</button>
+          </div>
+        </details>
+        <details id="outliner-menu" class="surface-menu">
+          <summary>Scene outliner</summary>
+          <div class="surface-menu-body">
+            <input id="outliner-search" type="search" placeholder="Filter walls, rooms, models…">
+            <ul id="outliner-list" class="outliner-list"></ul>
+          </div>
+        </details>
+        <details class="surface-menu" id="editor-help">
+          <summary>Editing help</summary>
+          <div class="surface-menu-body tool-hint">
+            <p>Click to select, then drag to move. Selected objects show their available properties and entity associations.</p>
+            <p>Walls start at the floor. Click a wall to add a doorway or window. Surface and slab polygons need at least three points.</p>
+            <p><kbd>Enter</kbd> finishes a polygon. <kbd>Esc</kbd> cancels placement. <kbd>Delete</kbd> removes the selection. Use Undo and Redo to recover edits.</p>
+            <p>Publish keeps your changes and returns to viewing. Discard changes restores the published model.</p>
+          </div>
+        </details>
+        <p id="editor-status" role="status"></p>
+        <div class="editor-actions" role="group" aria-label="Edit history">
+          <button id="editor-undo" type="button" disabled>Undo</button>
+          <button id="editor-redo" type="button" disabled>Redo</button>
+        </div>
+      </aside>
+      </div>
+      <dialog id="lot-setup-dialog" class="confirm-dialog" aria-labelledby="lot-dialog-title">
+        <h2 id="lot-dialog-title">Custom flat / sloped lot setup</h2>
+        <p>Adjust the terrain beneath your model. Existing objects are kept unless you explicitly choose a blank lot.</p>
+        <output id="lot-setup-status" data-dialog-status role="alert"></output>
+        <div class="light-options" style="margin-bottom: .8rem;">
+          <label for="lot-width">Lot width (m)</label>
+          <input id="lot-width" type="number" min="4" max="200" step="0.5" value="20" required>
+          <label for="lot-depth">Lot depth (m)</label>
+          <input id="lot-depth" type="number" min="4" max="200" step="0.5" value="36" required>
+          <label for="lot-slope">Slope (%)</label>
+          <input id="lot-slope" type="number" min="-25" max="25" step="0.5" value="0" required>
+          <label for="lot-slope-axis">Slope axis</label>
+          <select id="lot-slope-axis">
+            <option value="z">Rear to front (Z)</option>
+            <option value="x">Left to right (X)</option>
+          </select>
+        </div>
+        <label class="lot-poly-label" for="lot-polygon">Optional custom parcel polygon (x,z pairs, one per line)</label>
+        <textarea id="lot-polygon" rows="3" placeholder="e.g.&#10;-10, -18&#10;10, -18&#10;12, 18&#10;-10, 18"></textarea>
+        <label class="confirm-check" style="margin-top: .6rem;">
+          <input id="lot-clear-model" type="checkbox">
+          Start with a blank lot (clear existing house &amp; garden)
+        </label>
+        <div class="dialog-actions">
+          <button id="lot-cancel" type="button">Cancel</button>
+          <button id="lot-apply" type="button">Apply lot terrain</button>
+        </div>
+      </dialog>
+      <dialog id="projects-dialog" class="confirm-dialog" aria-labelledby="projects-dialog-title">
+        <h2 id="projects-dialog-title">Saved projects</h2>
+        <p>Open a published project, or save the current view as a new project draft. Publish or Discard changes before switching projects.</p>
+        <output data-dialog-status role="alert"></output>
+        <div class="project-save-row">
+          <input id="project-name-input" type="text" maxlength="200" aria-label="New project name" placeholder="New project name…">
+          <button id="project-save-btn" type="button">Save as new project</button>
+        </div>
+        <ul id="projects-list" class="outliner-list"></ul>
+        <div class="dialog-actions" style="margin-top: .75rem;">
+          <button id="projects-close" type="button">Close</button>
+        </div>
+      </dialog>
+      <dialog id="ha-connect-dialog" class="confirm-dialog" aria-labelledby="ha-connect-title">
+        <h2 id="ha-connect-title">Connect to Home Assistant</h2>
+        <p class="lot-poly-label">Optional for standalone viewing, Webpage iframe dashboards, and entity autocomplete. (Not needed if using the Lovelace Bridge Card.)</p>
+        <div class="light-options" style="margin-bottom: .8rem;">
+          <label for="ha-url-input">HA URL</label>
+          <input id="ha-url-input" type="url" placeholder="http://homeassistant.local:8123" required>
+          <label for="ha-token-input">Access token</label>
+          <input id="ha-token-input" type="password" autocomplete="off" placeholder="Long-Lived Access Token" required>
+        </div>
+        <p id="ha-connect-status" class="lot-poly-label" role="status" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button id="ha-connect-clear" type="button" class="danger-btn">Disconnect</button>
+          <button id="ha-connect-cancel" type="button">Cancel</button>
+          <button id="ha-connect-save" type="button">Save &amp; connect</button>
+        </div>
+      </dialog>
+      <dialog id="ha-export-dialog" class="confirm-dialog" aria-labelledby="ha-export-title">
+        <h2 id="ha-export-title">Home Assistant Bridge Card</h2>
+        <p class="lot-poly-label">Add <code>&lt;your-site&gt;/ha/mylowpolyhouse-bridge-card.js</code> as a Lovelace JavaScript Module resource. Drafts remain unpublished until you explicitly Publish. Anyone who can reach this site can edit and publish; host privately if your layouts, plans or entity names are sensitive.</p>
+        <textarea id="ha-yaml-output" rows="12" readonly style="font-family: ui-monospace, monospace; font-size: .72rem;"></textarea>
+        <div class="dialog-actions" style="margin-top: .75rem;">
+          <button id="ha-download-json" type="button">Download legacy layout only</button>
+          <button id="ha-copy-yaml" type="button">Copy YAML</button>
+          <button id="ha-export-close" type="button">Close</button>
+        </div>
+      </dialog>
+      <dialog id="scratch-confirm-dialog" class="confirm-dialog" aria-labelledby="scratch-dialog-title">
+        <h2 id="scratch-dialog-title">Delete current model and start from scratch?</h2>
+        <p class="warning-callout">
+          <strong>Warning:</strong> This clears the current draft and resets the lot to blank terrain. The published project stays unchanged until Publish. Undo can restore this change.
+        </p>
+        <label class="confirm-check">
+          <input id="scratch-confirm-check" type="checkbox">
+          I understand this clears the current draft.
+        </label>
+        <div class="dialog-actions">
+          <button id="scratch-cancel" type="button">Cancel</button>
+          <button id="scratch-confirm" type="button" class="danger-btn" disabled>Delete &amp; start from scratch</button>
+        </div>
+      </dialog>
+      <div id="right-dock" class="right-dock">
+        <aside class="layers" aria-label="Model layers">
+          <details>
+            <summary>Layers</summary>
+            <div class="layer-options">
+              <label><input id="roof" type="checkbox"> Roofs</label>
+              <label><input id="models" type="checkbox" checked> Models</label>
+              <label><input id="labels" type="checkbox" checked> Room labels</label>
+              <label><input id="entity-labels" type="checkbox" checked> Entity labels</label>
+            </div>
+          </details>
+        </aside>
+      </div>
+      <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+        <div class="settings-heading">
+          <h2 id="settings-title">Settings</h2>
+          <button type="button" data-close-settings aria-label="Close settings">Close</button>
+        </div>
+        <nav class="settings-nav" aria-label="Settings sections">
+          <a href="#settings-display">Display</a>
+          <a href="#settings-atmosphere">Scene</a>
+          <a href="#settings-location">Location</a>
+          <a href="#settings-weather">Weather</a>
+          <a href="#settings-electricity">Electricity</a>
+          <a href="#settings-projects">Projects</a>
+          <a href="#settings-ha">Home Assistant</a>
+        </nav>
+        <p>Build and terrain tools are in Edit mode. Weather and electricity configuration save immediately; project changes are kept with Publish.</p>
+        <output id="settings-status" role="status"></output>
+        <fieldset id="settings-display">
+          <legend>Display</legend>
+          <form id="presentation-settings" class="presentation-settings">
+            <label for="site-title-input">Title</label>
+            <input id="site-title-input" name="title" type="text" maxlength="200" value="mylowpolyhouse">
+            <label for="site-description-input">Description</label>
+            <textarea id="site-description-input" name="description" rows="2" maxlength="1000">Your house, but smaller, and low-poly</textarea>
+            <label class="pane-toggle"><input name="showWeather" id="show-weather-pane" type="checkbox" checked> Show weather pane</label>
+            <label class="pane-toggle"><input name="showElectricity" id="show-electricity-pane" type="checkbox" checked> Show electricity pane</label>
+            <button type="submit">Apply title &amp; description</button>
+            <output role="status"></output>
+          </form>
+        </fieldset>
+        <fieldset id="settings-atmosphere">
+          <legend>Scene atmosphere</legend>
+          <p>Appearance changes are temporary while viewing. Enter Edit mode to save them with the project.</p>
+        <div class="weather-tools" role="group" aria-label="Time and weather">
+          <div class="auto-row">
+            <label for="time-of-day">Time of day <output id="time-display" for="time-of-day">12:00 pm</output></label>
+            <label class="auto-toggle"><input id="time-auto" type="checkbox" checked> Auto</label>
+          </div>
+          <input id="time-of-day" type="range" min="0" max="24" step="0.05" value="12">
+          <div class="time-markers" aria-hidden="true"><span>Midnight</span><span>Noon</span><span>Midnight</span></div>
+          <div id="sun-times" class="sun-times" aria-live="polite"></div>
+          <label for="season">Season</label>
+          <select id="season">
+            <option value="auto" selected>Auto (by date)</option>
+            <option value="summer">Summer</option>
+            <option value="autumn">Autumn</option>
+            <option value="winter">Winter</option>
+            <option value="spring">Spring</option>
+          </select>
+          <div class="auto-row">
+            <label for="season-date">Date</label>
+            <label class="auto-toggle"><input id="date-auto" type="checkbox" checked> Auto</label>
+          </div>
+          <input id="season-date" type="date">
+          <label for="weather">Scene weather</label>
+          <select id="weather">
+            <option value="auto" selected>Auto (Home Assistant)</option>
+            <option value="sunny">Sunny</option>
+            <option value="cloudy">Cloudy</option>
+            <option value="light-rain">Light rain</option>
+            <option value="heavy-rain">Heavy rain</option>
+            <option value="storm">Storm</option>
+          </select>
+        </div>
+        </fieldset>
+        <fieldset id="settings-location">
+          <legend>House location</legend>
+          <p>Used for sun position, sunrise, sunset and seasons. Valid changes save immediately for this installation, outside Edit mode.</p>
+          <p id="location-status" role="status">Example location: Greenwich. Set your own coordinates to configure this installation.</p>
+          <div class="coord-inputs">
+            <label for="house-lat">Latitude</label>
+            <input id="house-lat" type="number" step="any" min="-90" max="90" value="51.4779" required>
+            <label for="house-lon">Longitude</label>
+            <input id="house-lon" type="number" step="any" min="-180" max="180" value="-0.0015" required>
+          </div>
+        </fieldset>
+        <fieldset id="settings-weather">
+          <legend>Weather configuration</legend>
+          <p>Choose a Home Assistant weather entity and which of its readings appear in the weather pane. Scene atmosphere controls whether the 3D weather follows this entity or a manual override.</p>
+          <div id="weather-settings"></div>
+        </fieldset>
+        <fieldset id="settings-electricity">
+          <legend>Electricity configuration</legend>
+          <p>Grid power: positive Watts means importing, negative means exporting. These settings save immediately without entering Edit mode.</p>
+          <div id="electricity-settings"></div>
+        </fieldset>
+        <fieldset id="settings-projects">
+          <legend>Projects and files</legend>
+          <div id="settings-project-actions" class="settings-actions">
+            <button id="open-projects" type="button">Projects</button>
+            <button id="editor-export" type="button">Export project backup (.json)</button>
+            <button id="editor-import" type="button">Import project backup (.json)</button>
+            <input id="editor-import-file" type="file" accept="application/json,.json" hidden>
+          </div>
+          <p>Project backups include editable geometry, associations and uploaded assets. Import replaces the current draft; the published project is unchanged until Publish.</p>
+          <div class="settings-actions">
+            <button id="export-glb" type="button">Export 3D scene (.glb)</button>
+            <button id="export-png" type="button">Save snapshot (.png)</button>
+          </div>
+          <p>Scene and snapshot exports are for viewing, not full editable project backups.</p>
+        </fieldset>
+        <fieldset class="settings-danger">
+          <legend>Replace model</legend>
+          <p>These actions replace the draft model. Publish to keep the result, Discard changes to restore the publication, or Undo to reverse the replacement.</p>
+          <div class="settings-actions">
+            <button id="editor-restore-default" type="button">Restore example house</button>
+            <button id="editor-start-scratch" type="button" class="danger-btn">Start from scratch</button>
+          </div>
+        </fieldset>
+        <fieldset id="settings-ha">
+          <legend>Home Assistant</legend>
+          <div id="settings-ha-actions" class="settings-actions">
+            <button id="ha-connect-btn" type="button">Connect Home Assistant</button>
+            <button id="export-ha" type="button">Dashboard card setup</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Project status</legend>
+          <div id="settings-project-status"></div>
+        </fieldset>
+      </dialog>
+      <section id="monitoring-panels" class="monitoring-stack" aria-label="Monitoring panels" tabindex="0"></section>
+      <footer>
+        <span><b>Orbit</b> drag &nbsp; <b>Zoom</b> scroll/pinch &nbsp; <b>Pan</b> right drag</span>
+      </footer>
+      <noscript>The 3D viewer requires JavaScript.</noscript>
+      <p id="error" role="alert" hidden></p>
+    </main>
+    <script type="module" src="/src/app/main.js"></script>
+  </body>
+</html>
