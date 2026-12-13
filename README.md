@@ -4,7 +4,7 @@ Build and edit a low-poly house and garden in your browser, with optional
 Home Assistant integration. Start from scratch or use the
 [example house](examples/demo-house.json).
 
-![Low-poly house and garden showcase](image.png)
+![Low-poly house and garden showcase](docs/preview.png)
 
 ## Features
 
