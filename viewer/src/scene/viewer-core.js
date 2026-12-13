@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { createProperty } from './model.js';
 import { renderScene } from './scene-renderer.js';
-import { getRenderQuality } from './render-quality.js';
+import { getRenderQuality, readLowResolution } from './render-quality.js';
 import { getCameraSpan } from './camera-framing.js';
 import { createEntityLabels } from '../ha/entity-labels.js';
 import { createDefaultLayout, getDefaultCamera, getLayoutCameras, validateLayout } from '../editor/editor-state.js';
@@ -31,6 +31,7 @@ export function createReadOnlyViewer(container, {
   const quality = getRenderQuality({
     width: container.clientWidth, pixelRatio: window.devicePixelRatio,
     coarsePointer: window.matchMedia('(pointer: coarse)').matches,
+    lowResolution: (() => { try { return readLowResolution(window.localStorage); } catch { return undefined; } })(),
   });
   const renderer = new T.WebGLRenderer({ antialias: quality.antialias, alpha: true });
   renderer.setPixelRatio(quality.pixelRatio);

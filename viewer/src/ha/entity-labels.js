@@ -22,6 +22,13 @@ const LABEL_STYLES = `
 .entity-label[data-movable="true"] { cursor: grab; }
 .entity-label.dragging { cursor: grabbing; }
 .entity-label[hidden], .entity-labels-overlay[hidden] { display: none; }
+:root[data-theme] .entity-label { background: var(--paper, #eef0ed); color: var(--muted, #59635c); border-color: var(--rule, #858e87); }
+:root[data-theme] .entity-label[data-activity="active"] { background: var(--selected, #e2f5e5); color: var(--selected-ink, #18552b); border-color: var(--selected, #287c42); }
+:root[data-theme] .entity-label[data-activity="available"] { background: var(--control, #eaf5f3); color: var(--ink, #173d45); border-color: var(--rule, #284f58); }
+:root[data-theme] .entity-label[data-activity="unavailable"] { background: var(--paper, #f4f0e5); color: var(--muted, #756447); border-color: var(--rule, #9d8b63); }
+:root[data-theme] .entity-label:hover, :root[data-theme] .entity-label:focus-visible { background: var(--hover, #fffcef); color: var(--ink, #173d45); }
+:root[data-theme] .entity-labels-overlay g[data-activity="active"] .entity-label-stem { stroke: var(--selected, #287c42); }
+:root[data-theme] .entity-labels-overlay g[data-activity="active"] .entity-label-dot { fill: var(--selected, #287c42); }
 `;
 
 export function entityLabelPosition(anchor, offset, viewport, size) {

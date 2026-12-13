@@ -104,6 +104,18 @@ test('only explicitly labelled model associations get separate, clickable lollip
   assert.equal(f.inspections.at(-1).bindingId, 'second');
 });
 
+test('active label theme colors override generic buttons without losing label text', t => {
+  const f = fixture();
+  t.after(() => f.dispose());
+  const styles = f.labels.element.children[0].textContent;
+  assert.match(styles, /:root\[data-theme\] \.entity-label\[data-activity="active"\] \{[^}]*background: var\(--selected,[^}]*color: var\(--selected-ink,/);
+  assert.match(styles, /:root\[data-theme\] \.entity-labels-overlay g\[data-activity="active"\] \.entity-label-stem \{ stroke: var\(--selected,/);
+  assert.equal(f.button.dataset.activity, 'active');
+  assert.equal(f.button.textContent, 'PC power');
+  f.states = { 'switch.plug': { state: 'off' } };
+  assert.equal(f.button.textContent, 'PC power');
+});
+
 test('entity labels reflect live activity, grey inactive states and distinguish lost availability', t => {
   const f = fixture();
   t.after(() => f.dispose());

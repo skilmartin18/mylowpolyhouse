@@ -38,6 +38,7 @@ export function createTerrainOps(gridData = createFlatLotConfig().grid) {
   const { x: ox, z: oz, step: st, columns: cols, rows: rws, heightsCm: hCm } = gridData;
   const pt = (column, row) => [ox + column * st, oz + row * st];
   const ht = (column, row) => hCm[row][column] / 100;
+  const constantHeight = hCm.every(row => row.every(height => height === hCm[0][0]));
   const cell = (value, origin, count) => T.MathUtils.clamp(Math.floor((value - origin) / st), 0, count - 2);
 
   function sample(x, z, fn) {
@@ -70,6 +71,13 @@ export function createTerrainOps(gridData = createFlatLotConfig().grid) {
     for (const indices of T.ShapeUtils.triangulateShape(outline, [])) {
       const face = indices.map(i => polygon[i]);
       if (cross(...face) < 0) face.reverse();
+      if (constantHeight && sampleFn === ground) {
+        for (const [x, z] of [face[0], face[2], face[1]]) {
+          positions.push(x, hCm[0][0] / 100 + offset, z);
+          if (tile) uvs.push(x / tile[0], z / tile[1]);
+        }
+        continue;
+      }
       const xs = face.map(p => p[0]), zs = face.map(p => p[1]);
       for (let r = cell(Math.min(...zs), oz, rws); r <= cell(Math.max(...zs), oz, rws); r++) {
         for (let c = cell(Math.min(...xs), ox, cols); c <= cell(Math.max(...xs), ox, cols); c++) {

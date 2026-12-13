@@ -67,7 +67,7 @@ import { createProjectStore } from '../projects/project-store.js';
 import { createDemoProject } from '../projects/demo.js';
 import { createLoadingScreen } from './loading-screen.js';
 import { createThemeSettings } from './theme.js';
-import { getRenderQuality } from '../scene/render-quality.js';
+import { getRenderQuality, readLowResolution, createRenderQualitySettings } from '../scene/render-quality.js';
 import { migrateHouseElevation } from '../../../shared/static-geometry.js';
 import { createServerProvider, createBridgeProvider } from '../ha/provider.js';
 import { createEntityStore } from '../ha/entity-store.js';
@@ -325,9 +325,10 @@ async function start() {
   const renderQuality = getRenderQuality({
     width: window.innerWidth, pixelRatio: window.devicePixelRatio,
     coarsePointer: window.matchMedia('(pointer: coarse)').matches,
+    lowResolution: readLowResolution(themeStorage),
   });
   try {
-    renderer = new T.WebGLRenderer({ antialias: renderQuality.antialias, alpha: true });
+    renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   } catch (cause) {
     console.error(cause);
     showError('The 3D viewer needs WebGL 2. Try a browser with hardware acceleration enabled.');
@@ -362,6 +363,18 @@ async function start() {
   light.shadow.normalBias = .04;
   light.shadow.bias = -.00012;
   scene.add(light, light.target);
+  const qualitySettings = createRenderQualitySettings({
+    input: document.querySelector('#low-resolution'), storage: themeStorage,
+    initial: !renderQuality.shadows,
+    onChange(lowResolution) {
+      const quality = getRenderQuality({ width: window.innerWidth, pixelRatio: window.devicePixelRatio, lowResolution });
+      renderer.setPixelRatio(quality.pixelRatio);
+      renderer.shadowMap.enabled = quality.shadows;
+      renderer.shadowMap.needsUpdate = true;
+      resize();
+      render();
+    },
+  });
   const weatherEffects = createWeatherEffects(scene);
 
   let initialLayout;
@@ -1804,7 +1817,7 @@ async function start() {
 
   function drawFrame(timestamp) {
     frame = null;
-    if (document.hidden) return;
+    if (document.hidden || !projectReady) return;
     const delta = lastFrame === null ? 0 : (timestamp - lastFrame) / 1000;
     lastFrame = timestamp;
     weatherEffects.update(delta);
@@ -2402,6 +2415,7 @@ async function start() {
     if (frame !== null) cancelAnimationFrame(frame);
     reducedMotion.removeEventListener('change', render);
     weatherEffects.dispose();
+    qualitySettings.dispose();
     provider?.dispose();
     entityStore.dispose().catch(cause => console.error(cause));
     projectStore.dispose();

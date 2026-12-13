@@ -15,6 +15,7 @@ test('demo startup is opt-in and preview hydration never writes layout recovery'
   assert.match(startup, /catch \(cause\) \{\s*demoPreview.hidden = true;\s*loadingScreen.fail\([^\n]+\);\s*shell.error/);
   assert.match(startup, /projectReady = true;\s*shell.update\(shellState\(\)\);\s*loadingScreen.ready\(\);\s*render\(\)/);
   assert.ok(main.indexOf('projectStore.initialize(requestedProjectId)') < main.indexOf('selectProvider().then'));
+  assert.match(main, /function drawFrame\(timestamp\) \{\s*frame = null;\s*if \(document.hidden \|\| !projectReady\) return;/);
   const beforeModel = main.slice(main.indexOf('let initialLayout;'), main.indexOf('const model = createProperty(initialLayout)'));
   assert.doesNotMatch(beforeModel, /saveEditorLayout\(|saveBushes\(/);
   const hydrate = main.match(/async function hydrateDocument[\s\S]*?\n  \}/)?.[0];
