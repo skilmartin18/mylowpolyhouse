@@ -13,6 +13,8 @@ session; longer detachments stop subscriptions and restore them on reconnect
 if the iframe document survives. Home Assistant can still unload the iframe
 when it destroys a dashboard view.
 
-Use the refresh icon in the card's bottom-right corner to force a viewer reload.
+Open Settings and use the refresh icon beside Close to reload the embedded
+viewer. The icon is only visible while Settings is open, so it never appears
+over the loading screen or obstructs the mobile camera and layer controls.
 After updating, refresh the bridge resource in Home Assistant as well as
 rebuilding the hosted app so both sides use the updated reconnect protocol.

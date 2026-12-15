@@ -2195,6 +2195,7 @@ async function start() {
   projectStore = createProjectStore({ api: projectApi, storage: window.localStorage });
   shell = createAppShell({
     embedded,
+    onRefresh: () => window.location.reload(),
     onPanelsChange: () => { syncPaneLayout(); resize(); },
     onEdit: enterEditMode,
     onSettings: () => {

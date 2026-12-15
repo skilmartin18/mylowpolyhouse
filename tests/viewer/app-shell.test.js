@@ -179,6 +179,7 @@ function dialogDocument(t) {
   const doc = { createElement, body: createElement('body') };
   doc.main = createElement('main');
   doc.settingsActions = createElement('div');
+  doc.viewerActions = createElement('div');
   doc.haActions = createElement('div');
   doc.settingsStatus = createElement('output');
   doc.projectStatus = createElement('div');
@@ -186,6 +187,7 @@ function dialogDocument(t) {
     main: doc.main, '#settings-project-actions': doc.settingsActions,
     '#settings-ha-actions': doc.haActions, '#settings-status': doc.settingsStatus,
     '#settings-project-status': doc.projectStatus,
+    '#settings-viewer-actions': doc.viewerActions,
   })[selector] ?? null;
   globalThis.document = doc;
   t.after(() => {
@@ -243,6 +245,38 @@ test('only Publish and Discard changes can finish editing, with adjacent corner 
   shell.update({ mode: 'edit', busy: true });
   assert.ok(buttons.slice(0, 3).every(button => button.disabled));
   assert.ok(!buttons[3].disabled);
+});
+
+test('embedded refresh lives only in Settings and reloads only when clicked', async t => {
+  const doc = dialogDocument(t);
+  let refreshes = 0;
+  const shell = createAppShell({ embedded: true, onRefresh: () => refreshes++ });
+  const bar = doc.main.children[0];
+  assert.ok(bar.children[0].children.every(button => button.id !== 'refresh-viewer'));
+  const refresh = doc.viewerActions.children.find(button => button.id === 'refresh-viewer');
+  assert.ok(refresh);
+  assert.equal(refresh['aria-label'], 'Refresh house viewer');
+  assert.equal(refresh.title, 'Refresh house viewer');
+  assert.equal(refresh.className, 'icon-button');
+  shell.update({});
+  shell.update({ mode: 'edit' });
+  assert.equal(refreshes, 0);
+  refresh.events.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(refreshes, 1);
+  const main = await readFile(new URL('../../viewer/src/app/main.js', import.meta.url), 'utf8');
+  assert.match(main, /onRefresh: \(\) => window\.location\.reload\(\)/);
+  const html = await readFile(new URL('../../viewer/index.html', import.meta.url), 'utf8');
+  const settings = html.match(/<dialog id="settings-dialog"[\s\S]*?<\/dialog>/)?.[0];
+  assert.match(settings, /id="settings-viewer-actions"/);
+});
+
+test('standalone app does not add the embedded refresh action', t => {
+  const doc = dialogDocument(t);
+  createAppShell({});
+  const buttons = doc.main.children[0].children[0].children;
+  assert.ok(buttons.every(button => button.id !== 'refresh-viewer'));
+  assert.equal(doc.viewerActions.children.length, 0);
 });
 
 test('panel toggle hides overlays without changing editor actions and can always restore them', async t => {
