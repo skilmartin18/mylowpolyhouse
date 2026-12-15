@@ -227,11 +227,11 @@ class HouseModelBridgeCard extends HTMLElement {
       return url.href;
     }
 
-    _render(force = false) {
+    _render() {
       this._stopAutoSize();
       this.style.display = 'block';
       const src = this._buildEmbedUrl();
-      const reuse = !force && this._iframe && this._viewerUrl === src;
+      const reuse = this._iframe && this._viewerUrl === src;
       if (!reuse) this._resetSession();
       const card = reuse ? this._viewerCard : document.createElement('ha-card');
       card.style.display = 'block';
@@ -248,21 +248,11 @@ class HouseModelBridgeCard extends HTMLElement {
       frame.style.border = '0';
       frame.setAttribute('allow', 'fullscreen');
       if (!reuse) {
-        const refresh = document.createElement('button');
-        refresh.type = 'button';
-        refresh.title = 'Refresh house viewer';
-        refresh.setAttribute('aria-label', 'Refresh house viewer');
-        refresh.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:1;width:44px;height:44px;border:1px solid var(--divider-color,#777);border-radius:6px;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222);cursor:pointer;display:grid;place-items:center';
-        const icon = document.createElement('ha-icon');
-        icon.setAttribute('icon', 'mdi:refresh');
-        refresh.append(icon);
-        refresh.addEventListener('click', () => this._render(true));
-        card.append(frame, refresh);
+        card.append(frame);
         this.shadowRoot.replaceChildren(card);
         this._iframe = frame;
         this._viewerCard = card;
         this._viewerUrl = src;
-        this._refreshButton = refresh;
       }
       if (this._config.height === 'auto') {
         window.addEventListener('resize', this._resizeFrame);

@@ -65,7 +65,7 @@ function fixture(config = {}) {
 }
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-test('unchanged viewer URLs reuse iframe and session; refresh deliberately replaces them', () => {
+test('unchanged viewer URLs reuse iframe and session; URL changes replace them', () => {
   const f = fixture({ height: '540px' });
   f.card._render();
   const frame = f.card._iframe;
@@ -76,14 +76,12 @@ test('unchanged viewer URLs reuse iframe and session; refresh deliberately repla
   assert.equal(f.card._session, 'existing-session');
   assert.equal(frame.style.height, '600px');
   assert.equal(frame.title, 'Updated house');
-  f.card._refreshButton.dispatchEvent(new Event('click'));
+  assert.deepEqual(f.card.shadowRoot.children[0].children, [frame], 'the bridge must not overlay controls on the viewer');
+  f.card.setConfig({ site_url: 'https://site.example/?project=other', height: '600px' });
+  f.card._render();
   assert.notEqual(f.card._iframe, frame);
   assert.equal(f.card._session, null);
   assert.equal(f.card._iframe.src, f.card._buildEmbedUrl());
-  const refreshed = f.card._iframe;
-  f.card.setConfig({ site_url: 'https://site.example/?project=other', height: '600px' });
-  f.card._render();
-  assert.notEqual(f.card._iframe, refreshed);
 });
 
 test('brief detach preserves session and long detach cleans subscriptions then signals reconnect', async () => {

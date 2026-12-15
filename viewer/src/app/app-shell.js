@@ -112,7 +112,7 @@ export function createSettingsWindow(dialog) {
   };
 }
 
-export function createAppShell({ embedded = false, onEdit, onSettings, onPublish, onDiscard, onHaAuthorize, onRecover, onCopy, onControls, onPanelsChange }) {
+export function createAppShell({ embedded = false, onEdit, onRefresh, onSettings, onPublish, onDiscard, onHaAuthorize, onRecover, onCopy, onControls, onPanelsChange }) {
   document.body.classList.toggle('embedded-app', embedded);
   document.body.classList.toggle('panels-hidden', false);
   let panelsHidden = false;
@@ -171,8 +171,8 @@ export function createAppShell({ embedded = false, onEdit, onSettings, onPublish
   };
   addButton('publish', 'Publish', onPublish);
   addButton('discard', 'Discard changes', onDiscard);
-  const iconButton = (key, label, action, drawing) => {
-    const button = addButton(key, label, action);
+  const iconButton = (key, label, action, drawing, container = actions) => {
+    const button = addButton(key, label, action, container);
     button.className = 'icon-button';
     button.title = label;
     button.setAttribute('aria-label', label);
@@ -181,6 +181,10 @@ export function createAppShell({ embedded = false, onEdit, onSettings, onPublish
   };
   const edit = iconButton('edit', 'Edit mode', onEdit, '<path d="m4 15 11-11 5 5-11 11-6 1zM13 6l5 5M4 15l5 5"/>');
   edit.id = 'toggle-edit-mode';
+  if (embedded) {
+    const refresh = iconButton('refresh', 'Refresh house viewer', onRefresh, '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 6a8 8 0 0 1 13 3l1 3M4 12l1 3a8 8 0 0 0 13 3"/>', document.querySelector('#settings-viewer-actions'));
+    refresh.id = 'refresh-viewer';
+  }
   const settings = iconButton('settings', 'Settings', onSettings, '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>');
   settings.id = 'open-settings';
   settings.setAttribute('aria-haspopup', 'dialog');

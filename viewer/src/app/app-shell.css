@@ -39,7 +39,7 @@ main > #viewport { position: fixed; z-index: 0; inset: 0; }
 }
 .project-actions button[aria-pressed="true"] { background: var(--ink); color: white; }
 .project-actions button:disabled { opacity: .5; cursor: not-allowed; }
-.project-actions .icon-button { display: grid; place-items: center; width: 44px; height: 44px; padding: 8px; flex: 0 0 44px; }
+.project-actions .icon-button, .settings-actions .icon-button { display: grid; place-items: center; width: 44px; height: 44px; padding: 8px; flex: 0 0 44px; }
 .icon-button svg { width: 24px; height: 24px; }
 .settings-dialog {
   box-sizing: border-box;
