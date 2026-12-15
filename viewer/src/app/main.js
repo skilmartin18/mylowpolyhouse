@@ -80,6 +80,22 @@ import './style.css';
 import './app-shell.css';
 import './theme.css';
 
+const startupDiagnostics = window.mylowpolyhouseDiagnostics ?? {
+  enabled: new URLSearchParams(location.search).get('debug') === '1', marks: [],
+};
+function startupMark(name, details = {}) {
+  const mark = { name, time: performance.now(), ...details };
+  startupDiagnostics.marks.push(mark);
+  if (startupDiagnostics.enabled) {
+    performance.mark(`mylowpolyhouse:${name}`);
+    console.debug('[mylowpolyhouse startup]', mark);
+  }
+}
+startupDiagnostics.mark = startupMark;
+startupDiagnostics.snapshot = () => startupDiagnostics.marks.map(mark => ({ ...mark }));
+window.mylowpolyhouseDiagnostics = startupDiagnostics;
+startupMark('modules-loaded');
+
 const viewport = document.querySelector('#viewport');
 let themeStorage;
 try { themeStorage = window.localStorage; } catch {}
@@ -253,6 +269,7 @@ function showError(message) {
 const loadingScreen = createLoadingScreen(document.querySelector('#loading-screen'), viewport);
 
 async function start() {
+  startupMark('start');
   const embedded = window.parent !== window && new URLSearchParams(location.search).get('embed') === '1';
   let appMode = 'published';
   let projectReady = false;
@@ -266,6 +283,8 @@ async function start() {
   let projectStore;
   let projectApi;
   let provider;
+  let stopProviderLifecycle;
+  let bridgeSuspended = false;
   let shell;
   let bindingInspector;
   let weatherController;
@@ -451,7 +470,9 @@ async function start() {
     }
   }
 
+  startupMark('property-build-start');
   const model = createProperty(initialLayout);
+  startupMark('property-build-ready');
   scene.add(model.root);
   const roomLabels = new T.Group(), gardenLabels = new T.Group();
   scene.add(roomLabels, gardenLabels);
@@ -1818,7 +1839,7 @@ async function start() {
 
   function drawFrame(timestamp) {
     frame = null;
-    if (document.hidden || !projectReady) return;
+    if (document.hidden || bridgeSuspended || !projectReady) return;
     const delta = lastFrame === null ? 0 : (timestamp - lastFrame) / 1000;
     lastFrame = timestamp;
     weatherEffects.update(delta);
@@ -1830,12 +1851,16 @@ async function start() {
     labelRenderer.render(scene, camera);
     entityLabels.update();
     loadingScreen.rendered();
+    if (!startupDiagnostics.firstRender) {
+      startupDiagnostics.firstRender = true;
+      startupMark('first-render');
+    }
     if (weatherEffects.active || activityAnimating) render();
     else if (frame === null) lastFrame = null;
   }
 
   function render() {
-    if (frame === null && !document.hidden) frame = requestAnimationFrame(drawFrame);
+    if (frame === null && !document.hidden && !bridgeSuspended) frame = requestAnimationFrame(drawFrame);
   }
 
   // Initialize date/time auto controls and restore saved lat/lon + atmosphere settings
@@ -2063,15 +2088,19 @@ async function start() {
     const hostedIds = new Set(hostedModels.map(asset => asset.modelId));
     const localIds = new Set((next.models ?? []).map(model => model.kind)
       .filter(kind => kind.startsWith('custom-') && !hostedIds.has(kind)));
+    startupMark('assets-load-start', { hosted: hostedModels.length, local: localIds.size });
     await Promise.all([
       loadSavedCustomAssets({ modelIds: localIds }),
       ...hostedModels.map(asset => loadHostedCustomAsset(asset, {
         resolveAsset: id => `/api/assets/${encodeURIComponent(id)}`,
       })),
     ]);
+    startupMark('assets-load-ready', { hosted: hostedModels.length, local: localIds.size });
     if (generation !== restoreGeneration) return;
     populateModelSelect();
+    startupMark('layout-apply-start');
     applyLayout(next, 'all', { syncServer: false });
+    startupMark('layout-apply-ready');
     await restoreUnderlay(next.underlay ?? null);
     applyAtmosphereControlsFromLayout(next);
     if (projectReady) {
@@ -2176,10 +2205,22 @@ async function start() {
   }
 
   async function selectProvider() {
+    stopProviderLifecycle?.();
+    stopProviderLifecycle = null;
     await provider?.dispose();
     provider = null;
+    bridgeSuspended = false;
     try {
       provider = embedded ? createBridgeProvider() : createServerProvider({ editorToken: haProxyToken });
+      if (provider.subscribeLifecycle) stopProviderLifecycle = provider.subscribeLifecycle(state => {
+        bridgeSuspended = state.suspended === true;
+        startupMark(bridgeSuspended ? 'bridge-suspended' : 'bridge-resumed');
+        if (bridgeSuspended) {
+          if (frame !== null) cancelAnimationFrame(frame);
+          frame = null;
+          lastFrame = null;
+        } else render();
+      });
       const connection = await provider.getConnectionStatus();
       providerConnected = connection.connected === true || connection.status === 'connected';
     } catch (cause) {
@@ -2340,7 +2381,9 @@ async function start() {
   syncPaneLayout();
   applyProjectPresentation();
   try {
+    startupMark('project-load-start');
     const state = await projectStore.initialize(requestedProjectId);
+    startupMark('project-load-ready', { status: state.status, published: state.published === true });
     if (state.status === 'empty') {
       appMode = 'demo';
       await hydrateDocument(migrateProject({ ...createDemoProject(), projectId: 'example-preview' }));
@@ -2353,6 +2396,7 @@ async function start() {
     projectReady = true;
     shell.update(shellState());
     loadingScreen.ready();
+    startupMark('viewer-ready');
     render();
   } catch (cause) {
     demoPreview.hidden = true;
@@ -2418,6 +2462,7 @@ async function start() {
     reducedMotion.removeEventListener('change', render);
     weatherEffects.dispose();
     qualitySettings.dispose();
+    stopProviderLifecycle?.();
     provider?.dispose();
     entityStore.dispose().catch(cause => console.error(cause));
     projectStore.dispose();

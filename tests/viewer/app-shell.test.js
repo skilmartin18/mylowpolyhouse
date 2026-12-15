@@ -13,9 +13,9 @@ test('demo startup is opt-in and preview hydration never writes layout recovery'
   const startup = main.slice(main.indexOf('const state = await projectStore.initialize(requestedProjectId)'));
   assert.match(startup, /if \(state.status === 'empty'\) \{\s*appMode = 'demo';\s*await hydrateDocument\(migrateProject\(\{ \.\.\.createDemoProject\(\)/);
   assert.match(startup, /catch \(cause\) \{\s*demoPreview.hidden = true;\s*loadingScreen.fail\([^\n]+\);\s*shell.error/);
-  assert.match(startup, /projectReady = true;\s*shell.update\(shellState\(\)\);\s*loadingScreen.ready\(\);\s*render\(\)/);
+  assert.match(startup, /projectReady = true;\s*shell.update\(shellState\(\)\);\s*loadingScreen.ready\(\);[\s\S]*?render\(\)/);
   assert.ok(main.indexOf('projectStore.initialize(requestedProjectId)') < main.indexOf('selectProvider().then'));
-  assert.match(main, /function drawFrame\(timestamp\) \{\s*frame = null;\s*if \(document.hidden \|\| !projectReady\) return;/);
+  assert.match(main, /function drawFrame\(timestamp\) \{\s*frame = null;\s*if \(document.hidden \|\| (?:bridgeSuspended \|\| )?!projectReady\) return;/);
   const beforeModel = main.slice(main.indexOf('let initialLayout;'), main.indexOf('const model = createProperty(initialLayout)'));
   assert.doesNotMatch(beforeModel, /saveEditorLayout\(|saveBushes\(/);
   const hydrate = main.match(/async function hydrateDocument[\s\S]*?\n  \}/)?.[0];
@@ -110,7 +110,7 @@ test('unconfigured sun estimates identify Greenwich as an example and do not sav
 test('bridge setup errors are reported as disconnected instead of aborting model startup', async () => {
   const main = await readFile(new URL('../../viewer/src/app/main.js', import.meta.url), 'utf8');
   const select = main.match(/async function selectProvider\(\) \{[\s\S]*?\n  \}/)?.[0];
-  assert.match(select, /provider = null;\s*try \{\s*provider = embedded \? createBridgeProvider\(\)/);
+  assert.match(select, /provider = null;[\s\S]*?try \{\s*provider = embedded \? createBridgeProvider\(\)/);
   assert.match(select, /catch \(cause\) \{\s*providerConnected = false;\s*shell\?\.connection\(`Home Assistant unavailable: \$\{cause.message\}`\)/);
   assert.doesNotMatch(select, /document.referrer/);
 });

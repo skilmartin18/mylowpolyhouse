@@ -30,6 +30,76 @@ function lightLevel(entity) {
   return Number.isFinite(b) ? Math.max(0.08, Math.min(1, b / 255)) : 1;
 }
 
+const VIEWER_PARK_TTL_MS = 10 * 60 * 1000;
+const retainedViewers = new Map();
+let cardSequence = 0;
+
+function releaseRetainedViewer(url) {
+  const entry = retainedViewers.get(url);
+  if (!entry) return;
+  retainedViewers.delete(url);
+  if (entry.timer !== null) clearTimeout(entry.timer);
+  entry.frame.onload = null;
+  entry.host.remove();
+}
+
+function createRetainedViewer(card, url, frame) {
+  releaseRetainedViewer(url);
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-1px;top:-1px;width:1px;height:1px;overflow:hidden;opacity:1;pointer-events:auto;z-index:2';
+  host.append(frame);
+  document.body.append(host);
+  const entry = {
+    frame, host, url, timer: null, card, parkedAt: Date.now(), session: card._session,
+    highestRequestId: card._highestRequestId, completedRequests: new Set(card._completedRequests),
+  };
+  retainedViewers.set(url, entry);
+  return entry;
+}
+
+function parkViewer(card, url) {
+  const entry = retainedViewers.get(url);
+  if (!entry || entry.frame !== card._iframe) return false;
+  if (entry.timer !== null) clearTimeout(entry.timer);
+  entry.card = card;
+  entry.session = card._session;
+  entry.highestRequestId = card._highestRequestId;
+  entry.completedRequests = new Set(card._completedRequests);
+  entry.parkedAt = Date.now();
+  entry.host.setAttribute('aria-hidden', 'true');
+  entry.host.setAttribute('inert', '');
+  entry.host.style.cssText = 'position:fixed;left:-1px;top:-1px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1';
+  entry.timer = setTimeout(() => {
+    if (retainedViewers.get(url) !== entry) return;
+    card._debug('viewer-park-expired', { retainedForMs: Date.now() - entry.parkedAt });
+    releaseRetainedViewer(url);
+  }, VIEWER_PARK_TTL_MS);
+  card._debug('viewer-parked', { instanceId: card._instanceId });
+  return true;
+}
+
+function adoptViewer(card, url) {
+  const entry = retainedViewers.get(url);
+  if (!entry) return null;
+  if (entry.timer !== null) clearTimeout(entry.timer);
+  entry.timer = null;
+  entry.card = card;
+  entry.host.removeAttribute('aria-hidden');
+  entry.host.removeAttribute('inert');
+  entry.host.style.opacity = '1';
+  entry.host.style.pointerEvents = 'auto';
+  entry.host.style.zIndex = '2';
+  card._session = entry.session;
+  card._highestRequestId = entry.highestRequestId;
+  card._completedRequests = entry.completedRequests;
+  card._suspended = true;
+  card._debug('viewer-adopted', {
+    instanceId: card._instanceId,
+    retainedForMs: Date.now() - entry.parkedAt,
+  });
+  return entry.frame;
+}
+
 class HouseModelBridgeCard extends HTMLElement {
   constructor() {
     super();
@@ -192,15 +262,27 @@ class HouseModelBridgeCard extends HTMLElement {
       this._resizeRequest = null;
       this._disconnectTimer = null;
       this._suspended = false;
+      this._instanceId = ++cardSequence;
       this._resizeFrame = () => {
         if (this._resizeRequest !== null) return;
         this._resizeRequest = window.requestAnimationFrame(() => {
           this._resizeRequest = null;
+          const entry = retainedViewers.get(this._viewerUrl);
+          if (!entry || entry.card !== this) return;
           const viewport = window.visualViewport;
-          const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
-          const top = Math.max(0, this._iframe.getBoundingClientRect().top);
-          const height = `${Math.max(1, Math.floor(bottom - top))}px`;
-          if (this._iframe.style.height !== height) this._iframe.style.height = height;
+          const cardRect = this.getBoundingClientRect();
+          const top = Math.max(0, cardRect.top ?? 0);
+          const height = this._config.height === 'auto'
+            ? `${Math.max(1, Math.floor((viewport ? viewport.height + viewport.offsetTop : window.innerHeight) - top))}px`
+            : this._config.height;
+          entry.host.style.left = `${Math.max(0, cardRect.left ?? 0)}px`;
+          entry.host.style.top = `${top}px`;
+          entry.host.style.width = `${Math.max(1, cardRect.width || window.innerWidth)}px`;
+          entry.host.style.height = height;
+          entry.host.style.overflow = 'hidden';
+          entry.frame.style.width = '100%';
+          entry.frame.style.height = '100%';
+          this._viewerCard.style.height = height;
         });
       };
     }
@@ -224,22 +306,37 @@ class HouseModelBridgeCard extends HTMLElement {
       url.searchParams.set('embed', '1');
       url.searchParams.set('ha_bridge', '1');
       url.searchParams.set('parent_origin', window.location.origin);
+      if (this._config.debug === true || window.__MYLOWPOLYHOUSE_DEBUG__ === true) url.searchParams.set('debug', '1');
       return url.href;
+    }
+
+    _debug(event, details = {}) {
+      if (this._config.debug !== true && window.__MYLOWPOLYHOUSE_DEBUG__ !== true) return;
+      const payload = { event, instanceId: this._instanceId, ...details, at: performance.now() };
+      this.dispatchEvent(new CustomEvent('mylowpolyhouse-debug', { detail: payload, bubbles: true, composed: true }));
+      console.debug('[mylowpolyhouse]', payload);
     }
 
     _render() {
       this._stopAutoSize();
       this.style.display = 'block';
       const src = this._buildEmbedUrl();
-      const reuse = this._iframe && this._viewerUrl === src;
-      if (!reuse) this._resetSession();
-      const card = reuse ? this._viewerCard : document.createElement('ha-card');
+      let frame = this._iframe && this._viewerUrl === src ? this._iframe : null;
+      const parkedEntry = retainedViewers.get(src);
+      if (!frame || (parkedEntry?.frame === frame && parkedEntry.timer !== null)) frame = adoptViewer(this, src);
+      const reused = Boolean(frame);
+      if (!reused) {
+        if (this._iframe && this._viewerUrl) releaseRetainedViewer(this._viewerUrl);
+        this._resetSession();
+        frame = document.createElement('iframe');
+        frame.src = src;
+        createRetainedViewer(this, src, frame);
+      }
+      const card = reused ? (this._viewerCard ?? document.createElement('ha-card')) : document.createElement('ha-card');
       card.style.display = 'block';
       card.style.overflow = 'hidden';
       card.style.position = 'relative';
       card.style.border = this._config.height === 'auto' ? '0' : '';
-      const frame = reuse ? this._iframe : document.createElement('iframe');
-      if (!reuse) frame.src = src;
       frame.title = this._config.title || 'mylowpolyhouse';
       frame.style.display = 'block';
       frame.style.width = '100%';
@@ -247,24 +344,24 @@ class HouseModelBridgeCard extends HTMLElement {
         ? 'calc(100dvh - var(--header-height, 56px))' : this._config.height;
       frame.style.border = '0';
       frame.setAttribute('allow', 'fullscreen');
-      if (!reuse) {
-        card.append(frame);
-        this.shadowRoot.replaceChildren(card);
-        this._iframe = frame;
-        this._viewerCard = card;
-        this._viewerUrl = src;
-      }
-      if (this._config.height === 'auto') {
-        window.addEventListener('resize', this._resizeFrame);
-        window.visualViewport?.addEventListener('resize', this._resizeFrame);
-        this._resizeObserver = new ResizeObserver(this._resizeFrame);
-        this._resizeObserver.observe(this);
-        this._resizeFrame();
-      }
+      frame.onload = () => this._debug('iframe-load', { reused });
+      card.style.height = this._config.height;
+      this.shadowRoot.replaceChildren(card);
+      this._iframe = frame;
+      this._viewerCard = card;
+      this._viewerUrl = src;
+      this._debug('render', { reused, srcChanged: !reused });
+      window.addEventListener('resize', this._resizeFrame);
+      window.addEventListener('scroll', this._resizeFrame, true);
+      window.visualViewport?.addEventListener('resize', this._resizeFrame);
+      this._resizeObserver = new ResizeObserver(this._resizeFrame);
+      this._resizeObserver.observe(this);
+      this._resizeFrame();
     }
 
     _stopAutoSize() {
       window.removeEventListener('resize', this._resizeFrame);
+      window.removeEventListener('scroll', this._resizeFrame, true);
       window.visualViewport?.removeEventListener('resize', this._resizeFrame);
       this._resizeObserver?.disconnect();
       this._resizeObserver = null;
@@ -299,20 +396,24 @@ class HouseModelBridgeCard extends HTMLElement {
       if (this._disconnectTimer !== null) clearTimeout(this._disconnectTimer);
       this._disconnectTimer = null;
       super.connectedCallback();
+      this._debug('connected', { suspended: this._suspended });
       if (this._suspended && this._session) {
         this._suspended = false;
-        this._send('event', 'reconnect', { reconnect: true });
+        this._send('event', 'reconnect', { reconnect: true, resumed: true });
       }
     }
 
     disconnectedCallback() {
       this._stopAutoSize();
+      this._debug('disconnected', { sessionActive: Boolean(this._session) });
+      if (this._session) this._send('event', 'suspend', { suspended: true });
+      this._suspended = true;
+      parkViewer(this, this._viewerUrl);
       super.disconnectedCallback();
       if (this._disconnectTimer !== null) clearTimeout(this._disconnectTimer);
       this._disconnectTimer = setTimeout(() => {
         this._disconnectTimer = null;
         if (this.isConnected) return;
-        this._suspended = true;
         this._epoch++;
         for (const sub of this._subscriptions.values()) {
           sub.active = false;
@@ -500,8 +601,11 @@ class HouseModelBridgeCard extends HTMLElement {
       try { if (JSON.stringify(msg).length > 1024 * 1024) return; } catch { return; }
       if (msg.type === 'hello') {
         if (this._retiredSessions.has(msg.sessionId)) return;
-        if (this._session && this._session !== msg.sessionId) this._resetSession();
+          if (this._session && this._session !== msg.sessionId) this._resetSession();
         this._session = msg.sessionId;
+        const retained = retainedViewers.get(this._viewerUrl);
+        if (retained?.frame === this._iframe) retained.session = msg.sessionId;
+        this._debug('bridge-hello', { adopted: this._suspended });
       }
       if (this._session !== msg.sessionId) return;
       const requestNumber = Number(msg.requestId);

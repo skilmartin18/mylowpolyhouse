@@ -9,6 +9,9 @@
       try {
         document.documentElement.dataset.theme = localStorage.getItem('mylowpolyhouse.theme') === 'light' ? 'light' : 'dark';
         document.querySelector('meta[name="theme-color"]').setAttribute('content', document.documentElement.dataset.theme === 'light' ? '#f4f7f5' : '#181c1b');
+        window.__MYLOWPOLYHOUSE_DEBUG__ = new URLSearchParams(location.search).get('debug') === '1';
+        window.mylowpolyhouseDiagnostics = { enabled: window.__MYLOWPOLYHOUSE_DEBUG__, marks: [{ name: 'document-start', time: performance.now() }] };
+        if (window.__MYLOWPOLYHOUSE_DEBUG__) performance.mark('mylowpolyhouse:document-start');
       } catch {}
     </script>
     <style>

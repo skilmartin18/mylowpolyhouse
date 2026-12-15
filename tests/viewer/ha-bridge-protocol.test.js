@@ -15,7 +15,7 @@ function fixture(config = {}) {
   let timerSequence = 0;
   let resizeSequence = 0;
   const win = Object.assign(new EventTarget(), {
-    location: { origin: 'https://ha.example' }, customCards: [], innerHeight: 900,
+    location: { origin: 'https://ha.example' }, customCards: [], innerHeight: 900, innerWidth: 1200,
     visualViewport: Object.assign(new EventTarget(), { height: 900, offsetTop: 0 }),
     requestAnimationFrame(callback) { resizeFrames.set(++resizeSequence, callback); return resizeSequence; },
     cancelAnimationFrame(id) { resizeFrames.delete(id); },
@@ -27,19 +27,42 @@ function fixture(config = {}) {
     disconnect() { this.target = null; }
   }
   class Element extends EventTarget {
-    constructor() { super(); this.style = {}; }
-    attachShadow() { this.shadowRoot = { replaceChildren(...children) { this.children = children; } }; }
-    append(...children) { this.children = [...(this.children ?? []), ...children]; }
+    constructor() { super(); this.style = {}; this.children = []; }
+    attachShadow() {
+      this.shadowRoot = {
+        children: [],
+        replaceChildren: (...children) => { this.shadowRoot.children = children; },
+      };
+    }
+    append(...children) {
+      for (const child of children) {
+        child.parentNode?.removeChild?.(child);
+        child.parentNode = this;
+        if (!this.children.includes(child)) this.children.push(child);
+      }
+    }
+    removeChild(child) {
+      this.children = this.children.filter(item => item !== child);
+      child.parentNode = null;
+    }
+    remove() { this.parentNode?.removeChild?.(this); }
+    contains(child) { return this.children.includes(child) || this.children.some(item => item.contains?.(child)); }
+    get isConnected() {
+      for (let node = this; node; node = node.parentNode) if (node === body) return true;
+      return false;
+    }
     setAttribute() {}
+    removeAttribute() {}
     getBoundingClientRect() { return { top: this.top ?? 56 }; }
   }
+  const body = new Element();
   class CustomEvent extends Event {
     constructor(type, options = {}) { super(type, options); this.detail = options.detail; }
   }
   const context = vm.createContext({ HTMLElement: Element, Event, CustomEvent, URL, URLSearchParams, TextEncoder,
     console, setTimeout(callback) { disconnectTimers.set(++timerSequence, callback); return timerSequence; },
     clearTimeout(id) { disconnectTimers.delete(id); }, ResizeObserver, window: win,
-    document: { createElement: () => new Element() },
+    document: { body, createElement: () => new Element() },
     customElements: { get: id => registry.get(id), define: (id, value) => {
       assert.ok(![...registry.values()].includes(value), 'Distinct element constructors'); registry.set(id, value);
     } } });
@@ -60,7 +83,7 @@ function fixture(config = {}) {
     resizeFrames.clear();
     for (const callback of callbacks) callback();
   }
-  return { card, registry, messages, send, frame, Card, win, resize, resizeFrames, resizeObservers,
+  return { card, registry, messages, send, frame, Card, win, body, resize, resizeFrames, resizeObservers,
     disconnect() { for (const callback of disconnectTimers.values()) callback(); disconnectTimers.clear(); } };
 }
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -76,7 +99,7 @@ test('unchanged viewer URLs reuse iframe and session; URL changes replace them',
   assert.equal(f.card._session, 'existing-session');
   assert.equal(frame.style.height, '600px');
   assert.equal(frame.title, 'Updated house');
-  assert.deepEqual(f.card.shadowRoot.children[0].children, [frame], 'the bridge must not overlay controls on the viewer');
+  assert.deepEqual(f.card.shadowRoot.children[0].children, [], 'the persistent portal must remain outside the card shadow root');
   f.card.setConfig({ site_url: 'https://site.example/?project=other', height: '600px' });
   f.card._render();
   assert.notEqual(f.card._iframe, frame);
@@ -112,6 +135,30 @@ test('brief detach preserves session and long detach cleans subscriptions then s
   f.card._resetSession();
 });
 
+test('a replacement card adopts the parked iframe and resumes its bridge session', () => {
+  const f = fixture({ height: '540px' });
+  f.card._render();
+  const iframe = f.card._iframe;
+  const messages = [];
+  iframe.contentWindow = { postMessage: message => messages.push(message) };
+  f.card._session = 'retained-session';
+  f.card._highestRequestId = 10;
+  f.card._completedRequests.add('7');
+  f.card.disconnectedCallback();
+
+  const replacement = new f.Card();
+  replacement.setConfig({ site_url: 'https://site.example', height: '540px' });
+  replacement.connectedCallback();
+
+  assert.equal(replacement._iframe, iframe);
+  assert.equal(replacement._session, 'retained-session');
+  assert.equal(replacement._highestRequestId, 10);
+  assert.equal(replacement._completedRequests.has('7'), true);
+  assert.ok(messages.some(message => message.payload.suspended === true));
+  assert.ok(messages.some(message => message.payload.reconnect === true && message.payload.resumed === true));
+  f.disconnect();
+});
+
 test('bridge auto height fills the viewport below its actual top and tracks layout and viewport changes', () => {
   const f = fixture();
   assert.equal(f.Card.getStubConfig().height, 'auto');
@@ -119,29 +166,31 @@ test('bridge auto height fills the viewport below its actual top and tracks layo
   f.card._render();
   f.resize();
   const iframe = f.card._iframe;
+  const portal = f.body.children.at(-1);
   assert.equal(f.card.style.display, 'block');
   assert.equal(f.card.shadowRoot.children[0].style.border, '0');
   assert.equal(iframe.style.display, 'block');
-  assert.equal(iframe.style.height, '844px');
+  assert.equal(iframe.style.height, '100%');
+  assert.equal(portal.style.height, '844px');
   f.win.innerHeight = f.win.visualViewport.height = 1200;
   f.win.dispatchEvent(new Event('resize'));
   f.win.dispatchEvent(new Event('resize'));
   assert.equal(f.resizeFrames.size, 1);
   f.resize();
-  assert.equal(iframe.style.height, '1144px');
-  iframe.top = 112;
+  assert.equal(portal.style.height, '1144px');
+  f.card.top = 112;
   f.resizeObservers.at(-1).callback();
   f.resize();
-  assert.equal(iframe.style.height, '1088px');
+  assert.equal(portal.style.height, '1088px');
   f.win.visualViewport.height = 700;
   f.win.visualViewport.dispatchEvent(new Event('resize'));
   f.resize();
-  assert.equal(iframe.style.height, '588px');
+  assert.equal(portal.style.height, '588px');
   f.win.visualViewport = undefined;
-  iframe.top = 0;
+  f.card.top = 0;
   f.win.dispatchEvent(new Event('resize'));
   f.resize();
-  assert.equal(iframe.style.height, '1200px');
+  assert.equal(portal.style.height, '1200px');
   f.card.disconnectedCallback();
 });
 
@@ -161,6 +210,8 @@ test('retained iframe provider restores entity subscriptions after a long detach
   const provider = createBridgeProvider({ windowRef: win, parentWindow: parent,
     parentOrigin: 'https://ha.example', allowedParentOrigins: ['https://ha.example'], sessionId: 'retained' });
   const snapshots = [];
+  const lifecycle = [];
+  const stopLifecycle = provider.subscribeLifecycle(state => lifecycle.push(state));
   try {
     const stop = await provider.subscribeEntities(['light.test'], state => snapshots.push(state));
     assert.equal(snapshots.at(-1)['light.test'].state, 'on');
@@ -168,8 +219,10 @@ test('retained iframe provider restores entity subscriptions after a long detach
     f.disconnect();
     assert.equal(f.card._subscriptions.size, 0);
     f.card._hass.states['light.test'].state = 'off';
+    assert.equal(lifecycle.at(-1).suspended, true);
     f.card.connectedCallback();
     await flush();
+    assert.equal(lifecycle.at(-1).suspended, false);
     assert.equal(f.card._iframe, iframe);
     assert.equal(f.card._subscriptions.size, 1);
     assert.equal(snapshots.at(-1)['light.test'].state, 'off');
@@ -178,6 +231,7 @@ test('retained iframe provider restores entity subscriptions after a long detach
     assert.equal(snapshots.at(-1)['light.test'].state, 'on');
     await stop();
   } finally {
+    stopLifecycle();
     await provider.dispose();
     f.card.disconnectedCallback();
     f.disconnect();
@@ -185,26 +239,22 @@ test('retained iframe provider restores entity subscriptions after a long detach
   }
 });
 
-test('bridge preserves explicit heights and removes auto-size work on reconfiguration and disconnect', () => {
+test('bridge preserves explicit heights and removes portal positioning work on disconnect', () => {
   const f = fixture({ height: '540px' });
   f.card._render();
-  assert.equal(f.card._iframe.style.height, '540px');
-  assert.equal(f.resizeObservers.length, 0);
-  assert.equal(f.resizeFrames.size, 0);
+  f.resize();
+  assert.equal(f.body.children.at(-1).style.height, '540px');
+  assert.equal(f.resizeObservers.at(-1).target, f.card);
   f.card.setConfig({ site_url: 'https://site.example', height: 'auto' });
   f.card._render();
-  const observer = f.resizeObservers.at(-1);
-  assert.equal(observer.target, f.card);
-  assert.equal(f.resizeFrames.size, 1);
+  f.resize();
+  const autoObserver = f.resizeObservers.at(-1);
+  assert.equal(autoObserver.target, f.card);
   f.card.setConfig({ site_url: 'https://site.example', height: 'calc(100vh - 64px)' });
   f.card._render();
-  assert.equal(observer.target, null);
-  assert.equal(f.resizeFrames.size, 0);
-  f.win.dispatchEvent(new Event('resize'));
-  assert.equal(f.resizeFrames.size, 0);
-  assert.equal(f.card._iframe.style.height, 'calc(100vh - 64px)');
-  f.card.setConfig({ site_url: 'https://site.example', height: 'auto' });
-  f.card._render();
+  f.resize();
+  assert.equal(autoObserver.target, null);
+  assert.equal(f.body.children.at(-1).style.height, 'calc(100vh - 64px)');
   f.card.disconnectedCallback();
   assert.equal(f.resizeObservers.at(-1).target, null);
   assert.equal(f.resizeFrames.size, 0);
