@@ -11,8 +11,8 @@ Home Assistant integration. Start from scratch or use the
 - Walls, doors, windows, floors, roofs, furniture, plants and lights.
 - Flat or sloped terrain and elevation imports.
 - Scaled floorplan and photo underlays.
-- Home Assistant entity bindings, live status, optional device controls,
-- weather and energy readings.
+- Home Assistant entity bindings, live status and optional device controls,
+  weather and energy readings, plus session-preserving dashboard embeds.
 - Object catalog and custom GLB model imports.
 - Saved camera views and layer visibility controls.
 - Multiple projects, draft autosave and publishing.
