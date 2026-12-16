@@ -177,7 +177,8 @@ test('entity store normalizes availability, connection freshness, provider switc
   assert.equal(values.at(-1)['light.test'].receivedAt, '2026-01-01T00:00:00Z');
   store.setConnectionStatus({ connected: false });
   await new Promise(resolve => setTimeout(resolve, 5));
-  assert.equal(values.at(-1)['light.test'], null);
+  assert.equal(values.at(-1)['light.test'].state, 'on');
+  assert.equal(values.at(-1)['light.test'].stale, true);
   emit({ 'light.test': { state: 'unavailable' } });
   await new Promise(resolve => setTimeout(resolve, 5));
   assert.equal(values.at(-1)['light.test'].available, false);

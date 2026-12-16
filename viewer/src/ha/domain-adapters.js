@@ -22,7 +22,7 @@ export function normalizePower(value, unit) {
 export function describeEntity(entity, entityId = entity?.entity_id ?? entity?.id ?? '') {
   const domain = entityId.split('.')[0];
   const attributes = entity?.attributes ?? {};
-  const state = String(entity?.state ?? '').toLowerCase();
+  const state = String(entity?.state ?? '').trim().toLowerCase();
   const availability = !entity ? 'unresolved'
     : state === 'unavailable' ? 'unavailable'
       : !state || state === 'unknown' ? 'unknown' : 'available';
@@ -51,11 +51,13 @@ export function describeEntity(entity, entityId = entity?.entity_id ?? entity?.i
     }
   }
   const unit = attributes.unit_of_measurement ?? '';
-  const displayState = formatNumericValue(entity?.state ?? 'Not connected');
+  const rawDisplayState = formatNumericValue(entity?.state ?? '—');
+  const displayState = availability === 'unresolved' ? '—'
+    : availability === 'unknown' || availability === 'unavailable' ? 'N/A' : rawDisplayState;
   return {
     entityId, domain, availability, active,
     name: attributes.friendly_name ?? entity?.name ?? entityId,
-    state: entity?.state ?? 'Not connected',
+    state: entity?.state ?? '—',
     displayState: availability === 'available' && unit && displayState.trim() ? `${displayState} ${unit}` : displayState,
     attributes,
     lastChanged: entity?.last_changed ?? null,

@@ -72,23 +72,32 @@ function connectionValue(status) {
 }
 
 function powerReading(entityId, active, now) {
-  if (!entityId) return { entityId, value: null, status: 'unconfigured', reason: 'Unconfigured' };
+  if (!entityId) return { entityId, value: null, status: 'unconfigured', reason: '—' };
   const entity = active?.states[entityId];
-  const reading = { entityId, value: null, status: 'unavailable', reason: 'Unavailable' };
-  if (active?.connected === false) return { ...reading, status: 'disconnected', reason: 'Disconnected' };
+  const reading = { entityId, value: null, status: 'unavailable', reason: '—' };
+  if (active?.connected === false) {
+    return active.lastKnown?.[entityId] ?? { ...reading, status: 'disconnected' };
+  }
   if (!entityAvailable(entity)) return reading;
   const unit = powerUnit(entity);
-  if (!unit) return { ...reading, reason: 'Unavailable - expected W or kW, not energy totals' };
+  if (!unit) return { ...reading, reason: '—' };
   const value = normalizePower(entity.state, unit);
   if (!Number.isFinite(value)) return reading;
   const reportedAt = entity.last_reported ?? entity.receivedAt ?? entity.last_updated ?? entity.lastUpdated;
   const parsedAt = reportedAt == null ? active.receivedAt : Date.parse(reportedAt);
   const expiresAt = Number.isFinite(parsedAt) ? parsedAt + STALE_AFTER_MS : active.receivedAt + STALE_AFTER_MS;
+  let result;
   if (entity.stale === true || entity.availability === 'stale' || now >= expiresAt) {
-    return { entityId, value, status: 'stale', reason: 'Last reported reading; waiting for an update' };
+    result = { entityId, value, status: 'stale', reason: 'Last reported reading; waiting for an update' };
+  } else if (active.connected !== true) {
+    result = { ...reading, reason: 'Waiting for Home Assistant connection' };
+  } else {
+    result = { entityId, value, status: 'available', reason: '', expiresAt };
   }
-  if (active.connected !== true) return { ...reading, reason: 'Waiting for Home Assistant connection' };
-  return { entityId, value, status: 'available', reason: '', expiresAt };
+  if (result.value !== null) active.lastKnown[entityId] = {
+    ...result, status: 'disconnected', reason: 'Last known reading; reconnecting', expiresAt: Infinity,
+  };
+  return result;
 }
 
 export function createEnergyDashboard({
@@ -156,6 +165,7 @@ export function createEnergyDashboard({
     solar.value.title = solarReading.reason;
     solar.detail.textContent = '';
     status.textContent = [binding?.error, ...resolved.issues,
+      binding?.connected === false ? 'Home Assistant reconnecting · showing last known readings when available.' : '',
       !resolved.config.gridEntityId || !resolved.config.solarEntityId ? 'Configure electricity entities in Settings.' : '',
     ].filter(Boolean).join(' ');
     status.hidden = !status.textContent;
@@ -274,7 +284,7 @@ export function createEnergyDashboard({
     const selectedProvider = provider;
     const ids = [...new Set(Object.values(resolved.config).filter(Boolean))];
     const active = {
-      states: {}, receivedAt: null, connected: selectedProvider ? true : false,
+      states: {}, lastKnown: {}, receivedAt: null, connected: selectedProvider ? true : false,
       error: '', stopped: false, statusVersion: 0,
     };
     const isCurrent = () => !disposed && binding === active && !active.stopped;
@@ -286,7 +296,7 @@ export function createEnergyDashboard({
       },
       onChange(states) {
         if (!isCurrent()) return;
-        active.states = active.connected === false ? {} : Object.fromEntries(ids.map(id => [id, states[id] ?? null]));
+        if (active.connected !== false) active.states = Object.fromEntries(ids.map(id => [id, states[id] ?? null]));
         active.receivedAt = now();
         active.error = '';
         emit();
@@ -306,8 +316,7 @@ export function createEnergyDashboard({
       if (!isCurrent()) return;
       const previous = active.connected;
       active.connected = connectionValue(status);
-      if (active.connected !== true) active.source.update(null);
-      else if (previous === false && selectedProvider.getEntities) void active.source.refresh();
+      if (active.connected === true && previous !== true && selectedProvider.getEntities) void active.source.refresh();
       emit();
     }
     const tasks = [];

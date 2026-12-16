@@ -80,7 +80,7 @@ test('weather panel reads condition, temperature and wind from one weather entit
   assert.doesNotMatch(widget.element.textContent, /Expand|Collapse|forecast|humidity|12:00/i);
   assert.equal(widget.element.querySelectorAll('.mlph-weather-toggle').length, 0);
   subscription({ ...entities, 'weather.fixture': { state: 'sunny', attributes: { temperature: 0, temperature_unit: '°C' } } });
-  assert.match(widget.element.textContent, /WindUnavailable/);
+  assert.match(widget.element.textContent, /Wind—/);
   assert.match(widget.element.textContent, /0 °C/);
   widget.dispose();
   await new Promise(resolve => setImmediate(resolve));
@@ -89,7 +89,7 @@ test('weather panel reads condition, temperature and wind from one weather entit
   assert.equal(doc.head.children.length, 0);
 });
 
-test('pane visibility survives live updates and disconnects clear all observations', async t => {
+test('pane visibility survives live updates and disconnects retain last observations', async t => {
   const doc = documentFixture(t);
   const widget = createWeatherWidget(doc.body);
   let connection;
@@ -106,9 +106,9 @@ test('pane visibility survives live updates and disconnects clear all observatio
   widget.setVisible(false);
   assert.equal(widget.element.hidden, true);
   connection({ connected: false });
-  assert.doesNotMatch(widget.element.textContent, /20 °C|rainy/);
-  assert.match(widget.element.textContent, /disconnected/);
-  assert.match(widget.element.textContent, /TemperatureUnavailableWindUnavailable/);
+  assert.match(widget.element.textContent, /20 °C|rainy/);
+  assert.match(widget.element.textContent, /reconnecting/i);
+  assert.match(widget.element.textContent, /Temperature20 °CWind0 m\/s/);
   assert.equal(widget.getModel().metrics.temperature.sourceId, 'weather.home');
   assert.equal(widget.element.hidden, true, 'live updates do not override display preferences');
   widget.setVisible(true);
@@ -223,7 +223,7 @@ test('weather displays only selected readings with HA units and valid zero value
   const provider = { getEntities: () => entities, subscribeEntities: () => () => {} };
   await widget.bind({ provider, config: { entityId: 'weather.home', visibleItems: ['humidity', 'pressure', 'windBearing', 'uvIndex'] } });
   assert.equal(widget.element.querySelectorAll('.mlph-weather-condition')[0].hidden, true);
-  assert.doesNotMatch(widget.element.textContent, /Temperature|WindUnavailable|30 °C/);
+  assert.doesNotMatch(widget.element.textContent, /Temperature|Wind—|30 °C/);
   assert.match(widget.element.textContent, /Humidity0 %Pressure1,014 hPaWind directionNWUV index0/);
   await widget.bind({ provider, config: { entityId: 'weather.home', visibleItems: [] } });
   assert.equal(widget.element.querySelectorAll('.mlph-weather-metrics')[0].hidden, true);

@@ -29,7 +29,7 @@ export function getWeatherPanelConfig(config = {}) {
 export function currentWeather(entities, config = {}, { connected = true, error = null } = {}) {
   const states = entityMap(entities);
   const refs = getWeatherPanelConfig(config);
-  const weather = connected ? states[refs.entityId] : null;
+  const weather = states[refs.entityId];
   const available = entityAvailable(weather);
   const metric = item => {
     const raw = available ? weather.attributes?.[item.attribute] : null;

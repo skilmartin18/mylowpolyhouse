@@ -45,20 +45,22 @@ export function createWeatherWidget(container) {
     const scrollTop = scroller.scrollTop;
     condition.hidden = !model.visibleItems.includes('condition');
     condition.textContent = !model.entityId ? 'Not configured'
-      : model.available ? weatherConditionLabel(model.condition) : 'Unavailable';
+      : model.available ? weatherConditionLabel(model.condition) : '—';
     measurements.replaceChildren();
     for (const item of WEATHER_ITEMS.filter(item => item.attribute && model.visibleItems.includes(item.id))) {
       const measurement = model.metrics[item.id];
       const className = item.id === 'temperature' ? 'mlph-weather-temp' : item.id === 'windSpeed' ? 'mlph-weather-wind' : '';
       const node = el('dd', null, className);
-      node.textContent = !measurement.sourceId ? 'Not configured' : measurement.value === null ? 'Unavailable'
+      node.textContent = !measurement.sourceId ? '—' : measurement.value === null ? '—'
         : typeof measurement.value === 'string' ? measurement.value : metricText(measurement.value, measurement.unit);
-      node.title = measurement.sourceId || 'No entity selected';
+      node.title = !measurement.sourceId ? 'No entity selected'
+        : measurement.value === null ? 'Reading unavailable' : measurement.sourceId;
       measurements.append(el('dt', item.label), node);
     }
     measurements.hidden = !measurements.children.length;
     condition.title = model.entityId || 'No entity selected';
-    status.textContent = model.error ? `Weather: ${model.error}` : model.connected === false ? 'Home Assistant disconnected' : '';
+    status.textContent = model.error ? `Weather: ${model.error}`
+      : model.connected === false ? (model.available ? 'Reconnecting · showing last known reading' : 'Home Assistant disconnected') : '';
     status.hidden = !status.textContent;
     scroller.scrollTop = scrollTop;
   }
@@ -82,7 +84,11 @@ export function createWeatherWidget(container) {
     active.source = createEntitySource({
       provider: options.provider,
       getEntities: () => options.provider.getEntities({ ids }),
-      onChange(next) { states = next; error = null; emit(); },
+      onChange(next) {
+        if (connected) states = next;
+        error = null;
+        emit();
+      },
       onError(message) { error = message; emit(); },
     });
     binding = active;
@@ -90,7 +96,6 @@ export function createWeatherWidget(container) {
       if (active.disposed || !options.provider?.subscribeConnectionStatus) return;
       return options.provider.subscribeConnectionStatus(status => {
         connected = typeof status === 'string' ? status === 'connected' : status.connected === true;
-        if (!connected) states = {};
         emit();
       });
     }).catch(failure => { error = failure.message; connected = false; emit(); });

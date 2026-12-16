@@ -1185,8 +1185,9 @@ async function start() {
         haAllEntitiesLoaded = true;
         populateHaEntityDatalist(states);
       }
-      liveEntityStates = states;
-      entityStore.replace(states);
+      liveEntityStates = Object.fromEntries(Object.entries(states).map(([id, entity]) =>
+        [id, entity == null ? liveEntityStates[id] ?? null : entity]));
+      entityStore.replace(liveEntityStates);
       applyEntityStates();
       shell?.connection('Home Assistant connected');
       if (!wasConnected) {
@@ -1195,7 +1196,6 @@ async function start() {
       }
     } catch (cause) {
       providerConnected = false;
-      liveEntityStates = {};
       entityStore.replace(null);
       applyEntityStates();
       shell?.connection(`Home Assistant unavailable: ${cause.message}`);

@@ -34,10 +34,11 @@ test('entity descriptions round only display states and preserve raw state and p
   assert.equal(description.attributes, attributes);
   assert.equal(entity.state, '1.23456');
   assert.equal(describeEntity({ state: '12.987' }, 'sensor.count').displayState, '13');
-  for (const state of ['', ' ', 'unknown', 'unavailable']) {
-    assert.equal(describeEntity({ state, attributes }, 'sensor.power').displayState, state);
+  assert.equal(describeEntity({ state: '', attributes }, 'sensor.power').displayState, 'N/A');
+  for (const state of [' ', 'unknown', 'unavailable']) {
+    assert.equal(describeEntity({ state, attributes }, 'sensor.power').displayState, 'N/A');
   }
-  assert.equal(describeEntity(null, 'sensor.missing').displayState, 'Not connected');
+  assert.equal(describeEntity(null, 'sensor.missing').displayState, '—');
 });
 
 test('room badges round numeric states without altering units, text, zero or unavailable handling', () => {
