@@ -79,7 +79,8 @@ layer that governs them. Entering Edit mode hides roofs initially.
 | More Info unavailable standalone | Native HA More Info is bridge-only |
 | Weather missing | Choose a weather entity and check its actual attributes/units; unsupported selected readings remain unavailable |
 | Power missing/wrong sign | Use W/kW power sensors, one signed grid reference (positive import), and a solar generation reference; not kWh |
-| Old number remains in electricity pane | Latest valid reading is retained with a last-reported tooltip until updated |
+| Old number remains in electricity pane | Latest valid reading is retained while reconnecting and marked as last known; it is replaced by the next fresh value |
+| Weather/electricity briefly shows `—` or `N/A` | No previous valid reading is available yet; numeric placeholders use `—` and unavailable text states use `N/A` |
 | Time-series chart resets after reload | Expected session-only live samples, not Recorder history |
 | New code not reflected in dashboard | Rebuild viewer, refresh cache and update copied resources; publication alone does not update card JavaScript |
 

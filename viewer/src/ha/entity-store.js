@@ -26,7 +26,9 @@ export function createEntityStore({ provider = null, now = () => new Date().toIS
   let unsubscribe = null;
   let frame = null;
   const listeners = new Set();
-  const snapshot = ids => Object.fromEntries(ids.map(id => [id, connected ? entities[id] ?? null : null]));
+  const snapshot = ids => Object.fromEntries(ids.map(id => [id, entities[id] ? {
+    ...entities[id], stale: !connected || entities[id].stale === true,
+  } : null]));
   const notify = () => {
     if (frame !== null || disposed) return;
     frame = schedule(() => {
@@ -35,8 +37,14 @@ export function createEntityStore({ provider = null, now = () => new Date().toIS
     });
   };
   function replace(next, status = true) {
-    entities = Object.fromEntries(Object.entries(next ?? {}).map(([id, entity]) => [id, normalizeEntity(entity, id, now())]));
-    connected = next !== null && status;
+    if (next === null) {
+      connected = false;
+      notify();
+      return;
+    }
+    entities = Object.fromEntries(Object.entries(next).map(([id, entity]) =>
+      [id, entity == null ? entities[id] ?? null : normalizeEntity(entity, id, now())]));
+    connected = status;
     notify();
   }
   async function resubscribe() {

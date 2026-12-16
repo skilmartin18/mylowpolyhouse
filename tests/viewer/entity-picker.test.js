@@ -107,10 +107,10 @@ test('picker preserves unresolved, unavailable, blank and text states instead of
   await new Promise(resolve => setImmediate(resolve));
   const list = wrapper.children.find(node => node.tagName === 'ul');
   assert.match(list.textContent, /sensor.missing\) - unresolved/);
-  assert.match(list.textContent, /sensor.unavailable\) - unavailable/);
-  assert.match(list.textContent, /sensor.unknown\) - unknown/);
+  assert.match(list.textContent, /sensor.unavailable\) - N\/A/);
+  assert.match(list.textContent, /sensor.unknown\) - N\/A/);
   assert.match(list.textContent, /sensor.text\) - idle W/);
   assert.match(list.textContent, /sensor.zero\) - 0 W/);
   const blank = list.children.find(node => node.textContent.includes('sensor.blank)'));
-  assert.equal(blank.textContent, 'Inspect sensor.blank (sensor.blank) - ');
+  assert.equal(blank.textContent, 'Inspect sensor.blank (sensor.blank) - N/A');
 });

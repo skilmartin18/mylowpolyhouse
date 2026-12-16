@@ -119,6 +119,7 @@ export function createBridgeProvider({
   if (!windowRef || !parentWindow || parentWindow === windowRef) throw providerError('NO_PARENT', 'Bridge requires a parent frame');
   const pending = new Map();
   const subscriptions = new Map();
+  const lifecycleListeners = new Set();
   const capabilities = Object.fromEntries(Object.keys(CAPABILITIES).map(key => [key, false]));
   let sequence = 0;
   let disposed = false;
@@ -146,7 +147,12 @@ export function createBridgeProvider({
     const msg = event.data;
     if (event.source !== parentWindow || event.origin !== parentOrigin || !isEnvelope(msg) || msg.sessionId !== sessionId) return;
     if (msg.type === 'event') {
+      if (msg.payload.suspended === true) {
+        for (const listener of lifecycleListeners) listener({ suspended: true });
+        return;
+      }
       if (msg.payload.reconnect === true && parentAuthorized && !disposed) {
+        for (const listener of lifecycleListeners) listener({ suspended: false });
         ready = handshake().then(async status => {
           for (const [subscriptionId, subscription] of subscriptions) {
             if (!subscriptions.has(subscriptionId)) continue;
@@ -218,6 +224,10 @@ export function createBridgeProvider({
   }
   return {
     capabilities,
+    subscribeLifecycle(listener) {
+      lifecycleListeners.add(listener);
+      return () => lifecycleListeners.delete(listener);
+    },
     async getConnectionStatus() {
       const status = await invoke('status');
       for (const key of Object.keys(capabilities)) capabilities[key] = status.capabilities?.[key] === true;
@@ -266,6 +276,8 @@ export function createBridgeProvider({
       try { if (parentAuthorized) parentWindow.postMessage(envelope(sessionId, 'dispose', String(++sequence)), parentOrigin); }
       finally {
         disposed = true;
+        for (const listener of lifecycleListeners) listener({ suspended: true });
+        lifecycleListeners.clear();
         windowRef.removeEventListener('message', onMessage); subscriptions.clear();
         for (const entry of pending.values()) { clearTimeout(entry.timer); entry.reject(providerError('DISPOSED', 'Provider disposed')); }
         pending.clear();

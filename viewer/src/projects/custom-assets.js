@@ -8,6 +8,8 @@ const STORE_NAME = 'glb-models';
 const loader = new GLTFLoader();
 const MAX_GLB_BYTES = 20 * 1024 * 1024;
 const sessionAssets = new Map();
+const sessionModels = new Map();
+let savedRecordsPromise;
 
 async function savedRecords() {
   const db = await openAssetDb();
@@ -23,8 +25,14 @@ async function savedRecords() {
   }
 }
 
+function cachedSavedRecords() {
+  savedRecordsPromise ??= savedRecords();
+  return savedRecordsPromise;
+}
+
 async function cacheRecord(record) {
   sessionAssets.set(record.id, record);
+  savedRecordsPromise = undefined;
   const db = await openAssetDb();
   if (!db) return;
   try {
@@ -100,17 +108,29 @@ function parseGlbBuffer(buffer) {
   });
 }
 
+function rememberParsedModel(record, parsed) {
+  const model = { assetId: record.assetId ?? record.id, ...parsed };
+  sessionModels.set(record.id, model);
+  registerCustomModel({ id: record.id, label: record.label, ...parsed });
+  sessionAssets.set(record.id, record);
+  return model;
+}
+
 export async function loadSavedCustomAssets({ modelIds } = {}) {
   if (modelIds?.size === 0) return [];
   try {
-    const records = await savedRecords();
+    const records = await cachedSavedRecords();
     const loaded = [];
     for (const rec of records) {
       if (modelIds && !modelIds.has(rec.id)) continue;
       try {
-        const { template, dragWidth } = await parseGlbBuffer(rec.buffer.slice(0));
-        registerCustomModel({ id: rec.id, label: rec.label, template, dragWidth });
-        sessionAssets.set(rec.id, rec);
+        const cached = sessionModels.get(rec.id);
+        if (!cached || cached.assetId !== (rec.assetId ?? rec.id)) {
+          rememberParsedModel(rec, await parseGlbBuffer(rec.buffer.slice(0)));
+        } else {
+          sessionAssets.set(rec.id, rec);
+          registerCustomModel({ id: rec.id, label: rec.label, template: cached.template, dragWidth: cached.dragWidth });
+        }
         loaded.push({ id: rec.id, label: rec.label, asset: assetDescriptor(rec) });
       } catch (err) {
         console.warn('Skipping unreadable custom model', rec.id, err);
@@ -127,13 +147,13 @@ export async function importCustomGlbFile(file, { uploadAsset } = {}) {
   if (file.size > MAX_GLB_BYTES) throw new Error('Choose a binary GLB model up to 20 MiB.');
   const buffer = await file.arrayBuffer();
   assertGlb(buffer);
-  const { template, dragWidth } = await parseGlbBuffer(buffer.slice(0));
+  const parsed = await parseGlbBuffer(buffer.slice(0));
   const cleanName = file.name.replace(/\.(glb|gltf)$/i, '').replace(/[_-]+/g, ' ').trim() || 'Custom 3D model';
   const id = nextId('custom');
   const asset = uploadAsset ? await uploadAsset(file) : null;
   if (uploadAsset && !asset?.id) throw new Error('Custom model upload did not return an asset ID.');
   const record = { id, label: cleanName, buffer, filename: file.name, assetId: asset?.id, url: asset?.url };
-  registerCustomModel({ id, label: cleanName, template, dragWidth });
+  rememberParsedModel(record, parsed);
   try {
     await cacheRecord(record);
   } catch (err) {
@@ -146,17 +166,28 @@ export async function loadHostedCustomAsset(descriptor, { resolveAsset } = {}) {
   const id = descriptor.modelId ?? descriptor.id;
   const assetId = descriptor.assetId ?? descriptor.id;
   if (typeof id !== 'string' || !id.startsWith('custom-')) throw new Error('Hosted model needs its original custom model ID.');
+  const label = descriptor.label ?? descriptor.filename ?? 'Custom 3D model';
   const url = resolveAsset ? await resolveAsset(assetId) : descriptor.url;
   if (!url) throw new Error(`Model asset ${assetId} is missing. Re-upload its GLB.`);
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Could not load model asset ${assetId} (${response.status}). Re-upload its GLB.`);
-  const buffer = await response.arrayBuffer();
-  assertGlb(buffer);
-  const { template, dragWidth } = await parseGlbBuffer(buffer.slice(0));
-  const label = descriptor.label ?? descriptor.filename ?? 'Custom 3D model';
-  registerCustomModel({ id, label, template, dragWidth });
-  const record = { id, label, buffer, filename: descriptor.filename, assetId, url };
-  await cacheRecord(record);
+  const parsedSession = sessionModels.get(id);
+  if (parsedSession?.assetId === assetId) {
+    const record = sessionAssets.get(id);
+    registerCustomModel({ id, label, template: parsedSession.template, dragWidth: parsedSession.dragWidth });
+    if (record) return { id, label, asset: assetDescriptor(record) };
+  }
+  const stored = (await cachedSavedRecords()).find(record => record.id === id && (record.assetId ?? record.id) === assetId);
+  let record = stored;
+  if (record) {
+    rememberParsedModel(record, await parseGlbBuffer(record.buffer.slice(0)));
+  } else {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Could not load model asset ${assetId} (${response.status}). Re-upload its GLB.`);
+    const buffer = await response.arrayBuffer();
+    assertGlb(buffer);
+    record = { id, label, buffer, filename: descriptor.filename, assetId, url };
+    rememberParsedModel(record, await parseGlbBuffer(buffer.slice(0)));
+    await cacheRecord(record);
+  }
   return { id, label, asset: assetDescriptor(record) };
 }
 

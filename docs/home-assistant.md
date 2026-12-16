@@ -77,12 +77,25 @@ tokens in YAML.
 | `height` | `auto` | Fill remaining viewport beneath the card; a CSS value such as `540px` is fixed height |
 | `allow_controls` | `false` | Permit inline service requests via the current HA user |
 | `allow_edit` | legacy compatibility option | Does not gate the open editor |
+| `debug` | `false` | Log safe lifecycle and startup timing marks for diagnosis; do not enable it permanently |
 
 For a full-dashboard view, use HA's **Panel (one card)** view and
 `height: auto`. Existing `height: 540px` YAML remains fixed until changed.
 Old options such as `default_view`, `lights`, `room_sensors`, `graphics`,
 `weather_entity` and location fields are not the current hosted project's
 configuration API. Configure cameras, bindings and monitoring in the app.
+
+The bridge retains an unchanged viewer iframe through ordinary Home Assistant
+dashboard teardown for up to ten minutes. It parks and suspends WebGL rendering,
+then adopts the same iframe and reconnects subscriptions if a card with the same
+resolved viewer URL returns. The retained entry is bounded and is still replaced
+by a project URL change or an explicit refresh from Settings.
+
+To diagnose a refresh, temporarily set `debug: true`, preserve the browser
+network log, switch views once, and collect console timings. In the viewer frame
+console, `window.mylowpolyhouseDiagnostics.snapshot()` returns startup marks. The
+trace contains timing and lifecycle labels only, not entity states, tokens or
+project contents. Remove `debug: true` after testing.
 
 The resource can alternatively be copied from
 `homeassistant/house-model-bridge-card.js` to `/config/www/house-model/` and

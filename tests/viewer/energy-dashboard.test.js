@@ -176,7 +176,7 @@ test('unknown, unavailable, invalid values and energy units never become zero po
     fixture.listener({ 'sensor.grid': invalid, 'sensor.solar': entity('sensor.solar', '0') });
     assert.equal(dashboard.getModel().gridPower, null, JSON.stringify(invalid));
     assert.equal(dashboard.getModel().grid.status, 'unavailable');
-    assert.match(gridValue(dashboard), /Unavailable/);
+    assert.equal(gridValue(dashboard), '—');
     assert.equal(solarValue(dashboard), '0 W');
   }
   fixture.listener({ 'sensor.grid': entity('sensor.grid', '0'), 'sensor.solar': entity('sensor.solar', '2', 'kWh') });
@@ -212,8 +212,8 @@ test('unconfigured mappings make no provider calls, including refresh, and remai
   const { dashboard, fixture } = dashboardFixture(t, { getConfig: () => ({}) });
   await dashboard.start();
   await dashboard.refresh();
-  assert.equal(gridValue(dashboard), 'Unconfigured');
-  assert.equal(solarValue(dashboard), 'Unconfigured');
+  assert.equal(gridValue(dashboard), '—');
+  assert.equal(solarValue(dashboard), '—');
   assert.match(dashboard.element.textContent, /Settings/);
   assert.deepEqual(dashboard.getModel().config, { gridEntityId: '', solarEntityId: '' });
   assert.equal(dashboard.getModel().grid.status, 'unconfigured');
@@ -275,7 +275,7 @@ test('readings age without disappearing or requiring another provider event', as
   assert.doesNotMatch(dashboard.element.textContent, /Stale/);
 });
 
-test('disconnect clears readings and reconnect waits for fresh data, not cached values', async t => {
+test('disconnect retains last known readings and reconnect waits for fresh connection data', async t => {
   const { dashboard, fixture } = dashboardFixture(t);
   let connection;
   fixture.provider.subscribeConnectionStatus = listener => {
@@ -286,19 +286,20 @@ test('disconnect clears readings and reconnect waits for fresh data, not cached 
   await dashboard.start();
   assert.equal(dashboard.getModel().gridPower, 1250);
   connection({ connected: false });
-  assert.equal(gridValue(dashboard), 'Disconnected');
-  assert.equal(solarValue(dashboard), 'Disconnected');
+  assert.equal(gridValue(dashboard), '+1,250 W');
+  assert.equal(solarValue(dashboard), '600 W');
+  assert.match(dashboard.element.textContent, /reconnecting/i);
   fixture.listener(states('999', '888'));
-  assert.equal(dashboard.getModel().gridPower, null);
+  assert.equal(dashboard.getModel().gridPower, 1250);
   const fresh = deferred();
   fixture.provider.getEntities = () => fresh.promise;
   connection('connected');
-  assert.equal(dashboard.getModel().gridPower, null);
+  assert.equal(dashboard.getModel().gridPower, 1250);
   fresh.resolve(states('25', '0'));
   await tick();
   assert.equal(dashboard.getModel().gridPower, 25);
   connection({ status: 'disconnected' });
-  assert.equal(dashboard.getModel().gridPower, null);
+  assert.equal(dashboard.getModel().gridPower, 25);
   assert.equal(dashboard.getModel().connected, false);
 });
 
@@ -322,7 +323,7 @@ test('initial disconnected and failed connection status never present numeric re
   const { dashboard, fixture } = dashboardFixture(t);
   fixture.provider.getConnectionStatus = async () => ({ connected: false });
   await dashboard.start();
-  assert.equal(gridValue(dashboard), 'Disconnected');
+  assert.equal(gridValue(dashboard), '—');
   fixture.provider.getConnectionStatus = async () => { throw new Error('HA offline'); };
   await dashboard.start();
   assert.equal(dashboard.getModel().gridPower, null);
@@ -452,7 +453,7 @@ test('configuration changes invalidate pending catalog responses and their error
   await loading;
   assert.equal(settings.querySelectorAll('option').length, 0);
   assert.doesNotMatch(feedback(settings), /Outdated catalog error/);
-  assert.equal(gridValue(dashboard), 'Unconfigured');
+  assert.equal(gridValue(dashboard), '—');
 });
 
 test('pending save is gated and cannot overwrite a newer project configuration or disposed UI', async t => {
@@ -558,8 +559,8 @@ test('saving empty mappings replaces legacy configuration with exactly two blank
   field(settings, 'solarEntityId').value = '';
   await settings.querySelector('form').dispatch('submit');
   assert.deepEqual(saved, [{ gridEntityId: '', solarEntityId: '' }]);
-  assert.equal(gridValue(dashboard), 'Unconfigured');
-  assert.equal(solarValue(dashboard), 'Unconfigured');
+  assert.equal(gridValue(dashboard), '—');
+  assert.equal(solarValue(dashboard), '—');
   assert.equal(fixture.subscriptions.length, 1);
 });
 
@@ -567,7 +568,7 @@ test('only one configured ID is subscribed and duplicate mapping IDs are dedupli
   const { dashboard, fixture } = dashboardFixture(t, { getConfig: () => ({ solarEntityId: 'sensor.solar' }) });
   await dashboard.start();
   assert.deepEqual(fixture.subscriptions[0].ids, ['sensor.solar']);
-  assert.equal(gridValue(dashboard), 'Unconfigured');
+  assert.equal(gridValue(dashboard), '—');
   assert.equal(solarValue(dashboard), '600 W');
   await dashboard.update({ config: { gridEntityId: 'sensor.grid', solarEntityId: 'sensor.grid' } });
   assert.deepEqual(fixture.subscriptions[1].ids, ['sensor.grid']);
@@ -604,7 +605,7 @@ test('reconfiguration ignores late snapshots, callbacks and async unsubscribers 
   await starting;
   assert.equal(oldStops, 1);
   assert.equal(dashboard.getModel().gridPower, -75);
-  assert.equal(solarValue(dashboard), 'Unconfigured');
+  assert.equal(solarValue(dashboard), '—');
   dashboard.dispose();
   await tick();
   assert.equal(next.stops, 1);
