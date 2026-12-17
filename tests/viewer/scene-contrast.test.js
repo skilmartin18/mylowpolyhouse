@@ -32,7 +32,7 @@ test('dawn and dusk choose the best minimum contrast across the entire sky gradi
         .map(sky => contrast(luminance(new Color(color)), luminance(sky))));
       const alternative = result.color === '#ffffff' ? '#172017' : '#ffffff';
       assert.ok(minimum(result.color) >= minimum(alternative));
-      assert.notEqual(result.halo, result.color);
+      assert.deepEqual(Object.keys(result), ['color']);
     }
   }
 });
@@ -48,8 +48,8 @@ test('scene contrast updates with atmosphere while controls keep their colors an
   const css = await readFile(new URL('../../viewer/src/app/app-shell.css', import.meta.url), 'utf8');
   assert.match(main, /const textContrast = getSceneTextContrast\(atmosphere\);/);
   assert.match(main, /document.body.style.setProperty\('--scene-ink', textContrast.color\)/);
-  assert.match(main, /document.body.style.setProperty\('--scene-text-halo', textContrast.halo\)/);
-  assert.match(css, /main > header, main > footer \{[^}]*--scene-ink[^}]*--scene-text-halo/);
+  assert.doesNotMatch(main, /scene-text-halo/);
+  assert.match(css, /main > header, main > footer \{[^}]*--scene-ink[^}]*text-shadow: none/);
   assert.match(css, /\.mlph-time-date \{ color: var\(--scene-ink,/);
   assert.match(css, /main > header \.camera-bar \{ color: var\(--ink\); text-shadow: none;/);
   const compact = css.slice(css.indexOf('@media (max-width: 600px), (max-height: 520px)'));

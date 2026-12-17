@@ -185,10 +185,6 @@ export function createAppShell({ embedded = false, onEdit, onRefresh, onSettings
     const refresh = iconButton('refresh', 'Refresh house viewer', onRefresh, '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 6a8 8 0 0 1 13 3l1 3M4 12l1 3a8 8 0 0 0 13 3"/>', document.querySelector('#settings-viewer-actions'));
     refresh.id = 'refresh-viewer';
   }
-  const settings = iconButton('settings', 'Settings', onSettings, '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>');
-  settings.id = 'open-settings';
-  settings.setAttribute('aria-haspopup', 'dialog');
-  settings.setAttribute('aria-controls', 'settings-dialog');
   const panels = iconButton('panels', 'Hide panels', () => {
     panelsHidden = !panelsHidden;
     document.body.classList.toggle('panels-hidden', panelsHidden);
@@ -201,6 +197,10 @@ export function createAppShell({ embedded = false, onEdit, onRefresh, onSettings
   panels.id = 'toggle-panels';
   panels.setAttribute('aria-expanded', 'true');
   panels.setAttribute('aria-controls', 'camera-bar editor-panel right-dock monitoring-panels');
+  const settings = iconButton('settings', 'Settings', onSettings, '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54A.48.48 0 0 0 13.92 2h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.73 8.47a.5.5 0 0 0 .12.61l2.03 1.58c-.05.31-.08.62-.08.94s.02.63.07.94l-2.03 1.58a.5.5 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.5.5 0 0 0-.12-.61l-2.01-1.18ZM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2Z"/>');
+  settings.id = 'open-settings';
+  settings.setAttribute('aria-haspopup', 'dialog');
+  settings.setAttribute('aria-controls', 'settings-dialog');
   addButton('haAuthorize', 'HA proxy access', onHaAuthorize, haActions);
   buttons.haAuthorize.hidden = true;
   addButton('recover', 'Import local recovery', onRecover, settingsActions);

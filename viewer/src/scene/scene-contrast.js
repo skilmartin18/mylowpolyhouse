@@ -10,6 +10,6 @@ export function getSceneTextContrast({ skyCenter, skyEdge }) {
   const backgrounds = [luminance(skyCenter), luminance(skyEdge)];
   const minimumContrast = color => Math.min(...backgrounds.map(value => contrast(luminance(color), value)));
   return minimumContrast(light) > minimumContrast(dark)
-    ? { color: '#ffffff', halo: '#111c34' }
-    : { color: '#172017', halo: '#ffffff' };
+    ? { color: '#ffffff' }
+    : { color: '#172017' };
 }
