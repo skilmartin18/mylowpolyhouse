@@ -2030,7 +2030,6 @@ async function start() {
     viewport.style.setProperty('--sky-edge', atmosphere.skyEdge.getStyle());
     const textContrast = getSceneTextContrast(atmosphere);
     document.body.style.setProperty('--scene-ink', textContrast.color);
-    document.body.style.setProperty('--scene-text-halo', textContrast.halo);
     timePanel.update();
     renderer.shadowMap.needsUpdate = true;
     render();

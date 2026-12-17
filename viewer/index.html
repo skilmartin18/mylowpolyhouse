@@ -45,7 +45,10 @@
           <div id="time-and-sun"><small id="location-example">Sun estimates: example location (Greenwich)</small></div>
         </div>
         <nav id="camera-bar" class="camera-bar" aria-label="Cameras" data-collapsed="true">
-          <button id="toggle-cameras" type="button" aria-expanded="false" aria-controls="camera-views">Cameras</button>
+          <button id="toggle-cameras" type="button" aria-expanded="false" aria-controls="camera-views" aria-label="Cameras" title="Cameras">
+            <svg class="toggle-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M17 9.2 21.2 6.5a1.2 1.2 0 0 1 1.8 1v9a1.2 1.2 0 0 1-1.8 1L17 14.8V9.2Z"/></svg>
+            <span class="toggle-label">Cameras</span>
+          </button>
           <div id="camera-views" class="camera-views"></div>
         </nav>
       </header>
@@ -312,7 +315,10 @@
       <div id="right-dock" class="right-dock">
         <aside class="layers" aria-label="Model layers">
           <details>
-            <summary>Layers</summary>
+            <summary aria-label="Layers" title="Layers">
+              <svg class="toggle-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 2 10 5-10 5L2 7l10-5Zm0 12 7.7-3.85L22 11.3 12 16.5 2 11.3l2.3-1.15L12 14Zm0 5 7.7-3.85L22 16.3 12 21.5 2 16.3l2.3-1.15L12 19Z"/></svg>
+              <span class="toggle-label">Layers</span>
+            </summary>
             <div class="layer-options">
               <label><input id="roof" type="checkbox"> Roofs</label>
               <label><input id="models" type="checkbox" checked> Models</label>

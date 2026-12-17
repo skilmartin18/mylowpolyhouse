@@ -17,13 +17,15 @@ main > #viewport { position: fixed; z-index: 0; inset: 0; }
   font-size: .78rem;
 }
 .project-bar > .project-actions {
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: transparent;
+  border: 0;
   border-radius: var(--radius);
-  padding: 6px;
+  padding: 0;
   pointer-events: auto;
 }
 .project-bar > .project-actions { justify-self: end; flex-wrap: nowrap; align-items: center; }
+#toggle-panels { border-color: transparent; background: transparent; }
+#toggle-panels svg { width: 20px; height: 20px; }
 .settings-status-details { display: grid; gap: 6px; font-size: .8rem; overflow-wrap: anywhere; }
 .settings-status-details output { color: var(--muted); }
 .settings-status-details output[data-state="error"] { color: var(--danger); }
@@ -87,11 +89,15 @@ header { padding: 8px 12px 12px; }
 header h1 { margin-top: 0; }
 main > header, main > footer {
   color: var(--scene-ink, var(--ink));
-  text-shadow: 0 1px 3px var(--scene-text-halo, #fff), 0 0 6px var(--scene-text-halo, #fff);
+  text-shadow: none;
 }
 main > header p { color: var(--scene-ink, var(--muted)); }
 main > header .camera-bar { color: var(--ink); text-shadow: none; }
 #toggle-cameras { display: none; }
+.toggle-icon { display: block; width: 22px; height: 22px; flex: 0 0 auto; fill: currentColor; }
+.toggle-label { white-space: nowrap; }
+.camera-bar[data-collapsed="true"] #toggle-cameras .toggle-label,
+.layers details:not([open]) summary .toggle-label { display: none; }
 .camera-views { display: contents; }
 .topbar-info { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 24px; padding-right: 184px; margin-bottom: 12px; }
 .site-identity { flex: 1 1 200px; min-width: 0; }
@@ -172,7 +178,16 @@ label[for="light-ha-entity"], #light-ha-entity, label[for="model-ha-entity"], #m
 .right-dock { max-height: calc(100dvh - 190px); overflow: auto; }
 .layers { padding: 0; }
 .layers > details { min-width: 0; }
-.layers summary { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; color: var(--ink); font-size: .78rem; font-weight: 650; cursor: pointer; }
+.layers summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; color: var(--ink); font-size: .78rem; font-weight: 650; cursor: pointer; }
+.layers details:not([open]) summary { justify-content: center; width: 46px; padding-inline: 10px; }
+@media (max-width: 600px), (max-height: 520px) {
+  .right-dock:has(.layers details:not([open])) .layers {
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+}
 .layers summary::-webkit-details-marker { display: none; }
 .layer-options { padding: 0 12px 8px; }
 .connection-status { font-size: .72rem; }
@@ -198,8 +213,8 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
   .monitoring-stack .mlph-energy-readings { gap: 5px; }
   nav.camera-bar {
     position: fixed;
-    right: max(8px, env(safe-area-inset-right));
-    bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--layers-dock-height, 46px) + 8px);
+    right: max(6px, env(safe-area-inset-right));
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--layers-dock-height, 46px) + 2px);
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: stretch;
@@ -209,12 +224,18 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  #toggle-cameras { display: flex; align-items: center; flex-shrink: 0; position: sticky; top: 0; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--paper); color: var(--ink); font-size: .78rem; font-weight: 650; }
+  #toggle-cameras { display: flex; align-items: center; gap: 8px; flex-shrink: 0; position: sticky; top: 0; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--paper); color: var(--ink); font-size: .78rem; font-weight: 650; }
+  .camera-bar[data-collapsed="true"] #toggle-cameras { width: 40px; justify-content: center; padding-inline: 9px; background: transparent; }
+  nav.camera-bar:has(.camera-views[hidden]), .camera-bar[data-collapsed="true"] { background: transparent; border-color: transparent; box-shadow: none; }
   .camera-views { display: flex; flex-direction: column; flex-shrink: 0; gap: .22rem; padding: 0 4px 4px; }
   .camera-bar[data-collapsed="true"] .camera-views { display: none; }
   .camera-chip { min-width: 0; }
   .camera-chip-btn { flex: 1; min-width: 0; min-height: 44px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .72rem; padding: .4rem .55rem; }
   .right-dock { top: auto; right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); max-height: min(35dvh, calc(100dvh - var(--overlay-top, 160px) - 16px)); max-width: 150px; }
+  .right-dock:has(.layers details:not([open])) { width: 40px; height: 40px; overflow: visible; }
+  .right-dock:has(.layers details:not([open])) .layers { align-self: stretch; width: 40px; height: 40px; overflow: visible; }
+  .right-dock:has(.layers details:not([open])) details { overflow: visible; }
+  .layers details:not([open]) summary { width: 40px; height: 40px; min-height: 40px; padding: 9px; overflow: visible; }
   main > footer { display: none; }
 }
 @media (max-width: 600px) {

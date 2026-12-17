@@ -228,18 +228,18 @@ test('only Publish and Discard changes can finish editing, with adjacent corner 
   const buttons = doc.main.children[0].children[0].children;
   assert.equal(doc.main.children[0].children.length, 1, 'toolbar contains actions, not a floating status summary');
   assert.equal(doc.projectStatus.children.length, 3, 'project, save and connection status remain available in Settings');
-  assert.deepEqual(buttons.map(button => button.textContent), ['Publish', 'Discard changes', 'Edit mode', 'Settings', 'Hide panels']);
+  assert.deepEqual(buttons.map(button => button.textContent), ['Publish', 'Discard changes', 'Edit mode', 'Hide panels', 'Settings']);
   shell.update({});
   assert.equal(buttons[0].hidden, true);
   assert.equal(buttons[1].hidden, true);
   assert.equal(buttons[2]['aria-pressed'], 'false');
-  assert.equal(buttons[3]['aria-controls'], 'settings-dialog');
+  assert.equal(buttons[4]['aria-controls'], 'settings-dialog');
   shell.update({ mode: 'edit' });
   assert.equal(buttons[0].hidden, false);
   assert.equal(buttons[1].hidden, false);
   assert.equal(buttons[2].disabled, true);
   assert.equal(buttons[2]['aria-pressed'], 'true');
-  for (const index of [0, 1, 3]) buttons[index].events.click();
+  for (const index of [0, 1, 4]) buttons[index].events.click();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(actions, ['publish', 'discard', 'settings']);
   shell.update({ mode: 'edit', busy: true });
@@ -483,7 +483,7 @@ test('layers start minimised with a native keyboard-accessible disclosure preser
   const html = await readFile(new URL('../../viewer/index.html', import.meta.url), 'utf8');
   const layers = html.match(/<aside class="layers"[\s\S]*?<\/aside>/)?.[0];
   assert.ok(layers);
-  assert.match(layers, /<details>\s*<summary>Layers<\/summary>\s*<div class="layer-options">/);
+  assert.match(layers, /<details>\s*<summary aria-label="Layers" title="Layers">[\s\S]*?class="toggle-icon"[\s\S]*?class="toggle-label">Layers<\/span>[\s\S]*?<\/summary>\s*<div class="layer-options">/);
   for (const id of ['roof', 'models', 'labels', 'entity-labels']) {
     assert.match(layers, new RegExp(`<input id="${id}" type="checkbox"`));
   }
@@ -515,7 +515,7 @@ test('compact camera views stack above the layers menu and desktop navigation hi
   const css = await readFile(new URL('../../viewer/src/app/app-shell.css', import.meta.url), 'utf8');
   const main = await readFile(new URL('../../viewer/src/app/main.js', import.meta.url), 'utf8');
   const compact = css.slice(css.indexOf('@media (max-width: 600px), (max-height: 520px)'));
-  assert.match(compact, /nav.camera-bar \{[^}]*position: fixed;[^}]*right: max\(8px, env\(safe-area-inset-right\)\);[^}]*bottom: calc\([^;]*var\(--layers-dock-height, 46px\)[^}]*flex-direction: column;[^}]*flex-wrap: nowrap;[^}]*overflow-y: auto;/);
+  assert.match(compact, /nav.camera-bar \{[^}]*position: fixed;[^}]*right: max\(6px, env\(safe-area-inset-right\)\);[^}]*bottom: calc\([^;]*var\(--layers-dock-height, 46px\)[^}]*flex-direction: column;[^}]*flex-wrap: nowrap;[^}]*overflow-y: auto;/);
   assert.match(compact, /main > footer \{ display: none; \}/);
   assert.match(main, /setProperty\('--layers-dock-height', `\$\{Math.ceil\(layersBounds.height\)\}px`\)/);
   assert.match(main, /paneObserver.observe\(cameraBar\)/);
@@ -526,12 +526,16 @@ test('mobile cameras start collapsed and keep their disclosure when camera butto
   const css = await readFile(new URL('../../viewer/src/app/app-shell.css', import.meta.url), 'utf8');
   const main = await readFile(new URL('../../viewer/src/app/main.js', import.meta.url), 'utf8');
   assert.match(html, /<nav id="camera-bar"[^>]*data-collapsed="true">/);
-  assert.match(html, /id="toggle-cameras"[^>]*aria-expanded="false" aria-controls="camera-views">Cameras<\/button>/);
+  assert.match(html, /id="toggle-cameras"[^>]*aria-expanded="false" aria-controls="camera-views" aria-label="Cameras" title="Cameras">[\s\S]*?class="toggle-icon"[\s\S]*?class="toggle-label">Cameras<\/span>[\s\S]*?<\/button>/);
   const compact = css.slice(css.indexOf('@media (max-width: 600px), (max-height: 520px)'));
   assert.match(css, /#toggle-cameras \{ display: none; \}/);
   assert.match(css, /\.camera-views \{ display: contents; \}/);
   assert.match(compact, /#toggle-cameras \{ display: flex;/);
   assert.match(compact, /\.camera-bar\[data-collapsed="true"\] \.camera-views \{ display: none; \}/);
+  assert.match(css, /\.camera-bar\[data-collapsed="true"\] #toggle-cameras \.toggle-label,[\s\S]*?\.layers details:not\(\[open\]\) summary \.toggle-label \{ display: none; \}/);
+  assert.match(compact, /\.camera-bar\[data-collapsed="true"\] #toggle-cameras \{ width: 40px;/);
+  assert.match(css, /\.layers details:not\(\[open\]\) summary \{ justify-content: center; width: 46px;/);
+  assert.match(compact, /\.layers details:not\(\[open\]\) summary \{ width: 40px; height: 40px;/);
   assert.match(main, /cameraToggle.setAttribute\('aria-expanded', String\(!collapsed\)\)/);
   assert.match(main, /cameraViews.innerHTML = ''/);
   assert.doesNotMatch(main, /cameraBar.innerHTML = ''/);
